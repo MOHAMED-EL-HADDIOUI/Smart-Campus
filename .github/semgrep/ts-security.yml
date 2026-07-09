@@ -1,0 +1,57 @@
+rules:
+  - id: ts-eval-usage
+    pattern: |
+      eval(...);
+    message: >
+      Use of eval() is dangerous and a common injection vector.
+    languages: [typescript, javascript]
+    severity: ERROR
+    metadata:
+      category: security
+      cwe:
+        - "CWE-95: Eval Injection"
+
+  - id: ts-dangerously-set-innerhtml
+    pattern: |
+      <div dangerouslySetInnerHTML=... />;
+    message: >
+      dangerouslySetInnerHTML may cause XSS if the content is user-controlled.
+      Sanitize content before rendering.
+    languages: [typescript, javascript, typescriptreact, javascriptreact]
+    severity: WARNING
+    metadata:
+      category: security
+      cwe:
+        - "CWE-79: Cross-site Scripting (XSS)"
+
+  - id: ts-hardcoded-secret
+    patterns:
+      - pattern: |
+          $VAR = "...";
+      - metavariable-regex:
+          metavariable: $VAR
+          regex: (secret|password|apikey|api_key|token)
+    message: >
+      Hardcoded secret detected. Use environment variables instead.
+    languages: [typescript, javascript]
+    severity: WARNING
+    metadata:
+      category: security
+      cwe:
+        - "CWE-798: Hardcoded Credentials"
+
+  - id: ts-regex-dos
+    patterns:
+      - pattern: |
+          $STR.match(new RegExp(...));
+      - pattern: |
+          new RegExp(...).test($STR);
+    message: >
+      Dynamic RegExp from user input may cause ReDoS.
+      Validate input length and complexity.
+    languages: [typescript, javascript]
+    severity: WARNING
+    metadata:
+      category: security
+      cwe:
+        - "CWE-1333: ReDoS"

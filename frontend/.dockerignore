@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+
+# Build
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Test
+__tests__/
+e2e/
+playwright.config.ts
+test-setup.ts
+*.test.*
+*.spec.*
+
+# Documentation
+*.md
+
+# Docker
+docker-compose*.yml
+Dockerfile
+
+# Git
+.git/
+.gitignore

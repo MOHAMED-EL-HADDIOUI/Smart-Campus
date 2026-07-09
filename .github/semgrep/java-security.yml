@@ -1,0 +1,100 @@
+rules:
+  - id: java-sql-injection
+    patterns:
+      - pattern: |
+          $QUERY = "..." + $INPUT + "...";
+          ...
+          $ST.createNativeQuery($QUERY);
+      - pattern: |
+          $QUERY = String.format("...", $INPUT);
+          ...
+          $ST.createNativeQuery($QUERY);
+    message: >
+      Potential SQL injection via string concatenation or format.
+      Use parameterized queries with ? placeholders.
+    languages: [java]
+    severity: ERROR
+    metadata:
+      category: security
+      technology: [java, jdbc, jpa]
+      cwe:
+        - "CWE-89: SQL Injection"
+
+  - id: java-logging-sensitive-data
+    patterns:
+      - pattern: |
+          $LOG.$METHOD(..., $PASSWORD, ...);
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: (info|debug|warn|error|trace)
+      - metavariable-regex:
+          metavariable: $PASSWORD
+          regex: (password|secret|token|apikey|api_key|credential)
+    message: >
+      Logging sensitive data (password, secret, token) may expose credentials in logs.
+    languages: [java]
+    severity: WARNING
+    metadata:
+      category: security
+      technology: [java]
+      cwe:
+        - "CWE-532: Sensitive Info in Log Files"
+
+  - id: java-xss-responsewriter
+    pattern: |
+      $OUT.write($INPUT.getBytes());
+    message: >
+      Direct output to response writer without encoding may cause XSS.
+      Sanitize output before writing to HTTP responses.
+    languages: [java]
+    severity: WARNING
+    metadata:
+      category: security
+      technology: [java, servlet]
+      cwe:
+        - "CWE-79: Cross-site Scripting (XSS)"
+
+  - id: java-insecure-random
+    pattern: |
+      new java.util.Random(...);
+    message: >
+      java.util.Random is not cryptographically secure.
+      Use java.security.SecureRandom for security-sensitive operations.
+    languages: [java]
+    severity: WARNING
+    metadata:
+      category: security
+      technology: [java]
+      cwe:
+        - "CWE-338: Weak PRNG"
+
+  - id: java-path-traversal
+    pattern: |
+      new java.io.File($BASE, $USER_INPUT);
+    message: >
+      File path constructed from user input may allow path traversal.
+      Validate and sanitize the input path.
+    languages: [java]
+    severity: ERROR
+    metadata:
+      category: security
+      technology: [java]
+      cwe:
+        - "CWE-22: Path Traversal"
+
+  - id: java-ssrf-url-open
+    patterns:
+      - pattern: |
+          new java.net.URL($INPUT).openConnection();
+      - pattern: |
+          java.net.URI.create($INPUT).toURL().openConnection();
+    message: >
+      Opening a connection to a URL from user input may cause SSRF.
+      Validate and allowlist target URLs.
+    languages: [java]
+    severity: ERROR
+    metadata:
+      category: security
+      technology: [java]
+      cwe:
+        - "CWE-918: Server-Side Request Forgery (SSRF)"

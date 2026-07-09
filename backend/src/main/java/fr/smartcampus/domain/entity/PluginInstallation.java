@@ -1,0 +1,39 @@
+﻿package fr.smartcampus.domain.entity;
+
+import jakarta.persistence.*;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.Where;
+import lombok.*;
+
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "plugin_installations")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@SQLDelete(sql = "UPDATE plugin_installations SET deleted = true WHERE id = ?")
+@Where(clause = "deleted = false")
+@Builder
+public class PluginInstallation extends BaseEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "plugin_id", nullable = false)
+    private Long pluginId;
+
+    @Column(name = "tenant_id", nullable = false)
+    private Long tenantId;
+
+    @Column(name = "installed_at")
+    private LocalDateTime installedAt;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean enabled = true;
+
+    @Column(columnDefinition = "TEXT")
+    private String config;
+}

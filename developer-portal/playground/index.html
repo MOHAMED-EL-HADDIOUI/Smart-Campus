@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartCampus API Playground</title>
+  <style>
+    :root {
+      --primary: #1a73e8;
+      --primary-dark: #1557b0;
+      --bg: #f8f9fa;
+      --surface: #ffffff;
+      --border: #dadce0;
+      --text: #202124;
+      --text-secondary: #5f6368;
+      --success: #34a853;
+      --error: #ea4335;
+      --warning: #fbbc04;
+      --code-bg: #f1f3f4;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+    .header { background: var(--primary); color: white; padding: 12px 24px; display: flex; align-items: center; gap: 16px; }
+    .header h1 { font-size: 18px; font-weight: 500; }
+    .header .version { background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 12px; font-size: 12px; }
+    .layout { display: grid; grid-template-columns: 280px 1fr; height: calc(100vh - 48px); }
+    .sidebar { background: var(--surface); border-right: 1px solid var(--border); overflow-y: auto; }
+    .sidebar h3 { padding: 12px 16px 8px; font-size: 11px; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px; }
+    .endpoint-group { padding: 4px 0; }
+    .endpoint-item { display: flex; align-items: center; gap: 8px; padding: 8px 16px; cursor: pointer; font-size: 13px; transition: background 0.1s; }
+    .endpoint-item:hover { background: var(--code-bg); }
+    .endpoint-item.active { background: #e8f0fe; color: var(--primary); }
+    .method { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 3px; min-width: 48px; text-align: center; }
+    .method-get { background: #e6f4ea; color: var(--success); }
+    .method-post { background: #e8f0fe; color: var(--primary); }
+    .method-put { background: #fef7e0; color: #e37400; }
+    .method-delete { background: #fce8e6; color: var(--error); }
+    .main { display: flex; flex-direction: column; overflow: hidden; }
+    .auth-bar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 10px 16px; display: flex; align-items: center; gap: 12px; font-size: 13px; }
+    .auth-bar input { padding: 6px 10px; border: 1px solid var(--border); border-radius: 4px; font-size: 13px; width: 200px; }
+    .auth-bar input:focus { outline: none; border-color: var(--primary); }
+    .btn { padding: 6px 16px; border: none; border-radius: 4px; font-size: 13px; cursor: pointer; font-weight: 500; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary { background: var(--code-bg); color: var(--text); }
+    .btn-secondary:hover { background: var(--border); }
+    .request-area { flex: 1; display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; }
+    .request-panel, .response-panel { display: flex; flex-direction: column; overflow: hidden; }
+    .request-panel { border-right: 1px solid var(--border); }
+    .panel-header { padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+    .panel-body { flex: 1; overflow-y: auto; }
+    .request-url { display: flex; gap: 8px; padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
+    .request-url select { padding: 6px; border: 1px solid var(--border); border-radius: 4px; font-weight: 700; font-size: 12px; }
+    .request-url input { flex: 1; padding: 6px 10px; border: 1px solid var(--border); border-radius: 4px; font-size: 13px; font-family: monospace; }
+    .request-url input:focus { outline: none; border-color: var(--primary); }
+    .tabs { display: flex; border-bottom: 1px solid var(--border); background: var(--surface); }
+    .tab { padding: 8px 16px; font-size: 12px; cursor: pointer; border-bottom: 2px solid transparent; }
+    .tab.active { border-bottom-color: var(--primary); color: var(--primary); }
+    .tab-content { padding: 12px 16px; }
+    textarea { width: 100%; min-height: 200px; border: 1px solid var(--border); border-radius: 4px; padding: 10px; font-family: monospace; font-size: 12px; resize: vertical; }
+    textarea:focus { outline: none; border-color: var(--primary); }
+    .response-status { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+    .status-badge { padding: 2px 8px; border-radius: 3px; font-weight: 600; font-size: 12px; }
+    .status-2xx { background: #e6f4ea; color: var(--success); }
+    .status-4xx { background: #fce8e6; color: var(--error); }
+    .status-5xx { background: #fef7e0; color: #e37400; }
+    .response-time { color: var(--text-secondary); font-size: 12px; }
+    pre { margin: 0; padding: 12px 16px; font-family: monospace; font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+    .login-form { display: flex; gap: 8px; align-items: center; }
+    .token-status { color: var(--success); font-size: 12px; }
+    .token-status.error { color: var(--error); }
+    .empty-state { display: flex; align-items: center; justify-content: center; height: 100%; color: var(--text-secondary); font-size: 14px; }
+    .params-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .params-table th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); font-weight: 500; color: var(--text-secondary); }
+    .params-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); }
+    .params-table input { width: 100%; padding: 4px 6px; border: 1px solid var(--border); border-radius: 3px; font-size: 12px; }
+    .history-item { padding: 8px 16px; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 12px; }
+    .history-item:hover { background: var(--code-bg); }
+    .history-item .method { font-size: 9px; }
+    .history-item .path { color: var(--text-secondary); margin-left: 4px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>SmartCampus API Playground</h1>
+    <span class="version">v4.0</span>
+  </div>
+  <div class="layout">
+    <div class="sidebar">
+      <div class="endpoint-group">
+        <h3>Authentication</h3>
+        <div class="endpoint-item" data-method="POST" data-path="/auth/login">
+          <span class="method method-post">POST</span> /auth/login
+        </div>
+        <div class="endpoint-item" data-method="POST" data-path="/auth/register">
+          <span class="method method-post">POST</span> /auth/register
+        </div>
+        <div class="endpoint-item" data-method="POST" data-path="/auth/refresh">
+          <span class="method method-post">POST</span> /auth/refresh
+        </div>
+      </div>
+      <div class="endpoint-group">
+        <h3>Departments</h3>
+        <div class="endpoint-item" data-method="GET" data-path="/departments">
+          <span class="method method-get">GET</span> /departments
+        </div>
+        <div class="endpoint-item" data-method="POST" data-path="/departments">
+          <span class="method method-post">POST</span> /departments
+        </div>
+        <div class="endpoint-item" data-method="GET" data-path="/departments/{id}">
+          <span class="method method-get">GET</span> /departments/{id}
+        </div>
+        <div class="endpoint-item" data-method="PUT" data-path="/departments/{id}">
+          <span class="method method-put">PUT</span> /departments/{id}
+        </div>
+        <div class="endpoint-item" data-method="DELETE" data-path="/departments/{id}">
+          <span class="method method-delete">DEL</span> /departments/{id}
+        </div>
+      </div>
+      <div class="endpoint-group">
+        <h3>Programs</h3>
+        <div class="endpoint-item" data-method="GET" data-path="/programs">
+          <span class="method method-get">GET</span> /programs
+        </div>
+        <div class="endpoint-item" data-method="POST" data-path="/programs">
+          <span class="method method-post">POST</span> /programs
+        </div>
+        <div class="endpoint-item" data-method="GET" data-path="/programs/{id}">
+          <span class="method method-get">GET</span> /programs/{id}
+        </div>
+      </div>
+      <div class="endpoint-group">
+        <h3>Modules</h3>
+        <div class="endpoint-item" data-method="GET" data-path="/modules">
+          <span class="method method-get">GET</span> /modules
+        </div>
+        <div class="endpoint-item" data-method="POST" data-path="/modules">
+          <span class="method method-post">POST</span> /modules
+        </div>
+        <div class="endpoint-item" data-method="GET" data-path="/modules/{id}">
+          <span class="method method-get">GET</span> /modules/{id}
+        </div>
+      </div>
+      <div class="endpoint-group">
+        <h3>Teachers</h3>
+        <div class="endpoint-item" data-method="GET" data-path="/teachers">
+          <span class="method method-get">GET</span> /teachers
+        </div>
+        <div class="endpoint-item" data-method="POST" data-path="/teachers">
+          <span class="method method-post">POST</span> /teachers
+        </div>
+        <div class="endpoint-item" data-method="GET" data-path="/teachers/{id}">
+          <span class="method method-get">GET</span> /teachers/{id}
+        </div>
+      </div>
+      <div class="endpoint-group">
+        <h3>Dashboard</h3>
+        <div class="endpoint-item" data-method="GET" data-path="/dashboard/stats">
+          <span class="method method-get">GET</span> /dashboard/stats
+        </div>
+        <div class="endpoint-item" data-method="GET" data-path="/search">
+          <span class="method method-get">GET</span> /search
+        </div>
+      </div>
+      <div class="endpoint-group">
+        <h3>History</h3>
+        <div id="history-list" style="font-size: 12px; color: var(--text-secondary); padding: 8px 16px;">
+          No requests yet
+        </div>
+      </div>
+    </div>
+    <div class="main">
+      <div class="auth-bar">
+        <span>Base URL:</span>
+        <input type="text" id="base-url" value="http://localhost:8080/api" style="width: 300px;">
+        <span>Token:</span>
+        <div class="login-form">
+          <input type="text" id="username" placeholder="Username" value="admin">
+          <input type="password" id="password" placeholder="Password" value="admin123">
+          <button class="btn btn-primary" id="login-btn">Login</button>
+          <span id="token-status" class="token-status"></span>
+        </div>
+      </div>
+      <div class="request-url">
+        <select id="method-select">
+          <option value="GET">GET</option>
+          <option value="POST">POST</option>
+          <option value="PUT">PUT</option>
+          <option value="DELETE">DELETE</option>
+        </select>
+        <input type="text" id="url-input" placeholder="Select an endpoint or enter URL" value="">
+        <button class="btn btn-primary" id="send-btn">Send</button>
+      </div>
+      <div class="request-area">
+        <div class="request-panel">
+          <div class="panel-header">
+            <span>Request</span>
+          </div>
+          <div class="tabs">
+            <div class="tab active" data-tab="body">Body</div>
+            <div class="tab" data-tab="params">Params</div>
+            <div class="tab" data-tab="headers">Headers</div>
+          </div>
+          <div class="panel-body">
+            <div id="tab-body" class="tab-content">
+              <textarea id="request-body" placeholder='{"key": "value"}'></textarea>
+            </div>
+            <div id="tab-params" class="tab-content" style="display:none;">
+              <table class="params-table">
+                <thead><tr><th>Key</th><th>Value</th></tr></thead>
+                <tbody id="params-body"></tbody>
+              </table>
+              <button class="btn btn-secondary" style="margin-top:8px;" onclick="addParam()">+ Add Param</button>
+            </div>
+            <div id="tab-headers" class="tab-content" style="display:none;">
+              <table class="params-table">
+                <thead><tr><th>Key</th><th>Value</th></tr></thead>
+                <tbody id="headers-body">
+                  <tr><td><input value="Content-Type"></td><td><input value="application/json"></td></tr>
+                </tbody>
+              </table>
+              <button class="btn btn-secondary" style="margin-top:8px;" onclick="addHeader()">+ Add Header</button>
+            </div>
+          </div>
+        </div>
+        <div class="response-panel">
+          <div class="panel-header">
+            <span>Response</span>
+            <div class="response-status">
+              <span id="response-status"></span>
+              <span id="response-time" class="response-time"></span>
+            </div>
+          </div>
+          <div class="panel-body">
+            <pre id="response-body"><div class="empty-state">Send a request to see the response</div></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let token = '';
+    const history = [];
+
+    // Login
+    document.getElementById('login-btn').addEventListener('click', async () => {
+      const baseUrl = document.getElementById('base-url').value;
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+      const statusEl = document.getElementById('token-status');
+
+      try {
+        const res = await fetch(`${baseUrl}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (res.ok && data.accessToken) {
+          token = data.accessToken;
+          statusEl.textContent = 'Authenticated';
+          statusEl.className = 'token-status';
+        } else {
+          statusEl.textContent = data.message || 'Login failed';
+          statusEl.className = 'token-status error';
+        }
+      } catch (e) {
+        statusEl.textContent = 'Connection failed';
+        statusEl.className = 'token-status error';
+      }
+    });
+
+    // Endpoint selection
+    document.querySelectorAll('.endpoint-item').forEach(item => {
+      item.addEventListener('click', () => {
+        document.querySelectorAll('.endpoint-item').forEach(el => el.classList.remove('active'));
+        item.classList.add('active');
+        const method = item.dataset.method;
+        const path = item.dataset.path;
+        document.getElementById('method-select').value = method;
+        document.getElementById('url-input').value = path;
+        if (['POST', 'PUT'].includes(method)) {
+          document.querySelector('[data-tab="body"]').click();
+          const bodies = {
+            '/auth/login': '{\n  "username": "admin",\n  "password": "admin123"\n}',
+            '/auth/register': '{\n  "username": "newuser",\n  "password": "securePass123",\n  "email": "user@univ.ma",\n  "firstName": "John",\n  "lastName": "Doe",\n  "role": "TEACHER"\n}',
+            '/auth/refresh': '{\n  "refreshToken": "YOUR_REFRESH_TOKEN"\n}',
+            '/departments': '{\n  "name": "Computer Science",\n  "code": "CS",\n  "description": "Department of Computer Science"\n}',
+            '/programs': '{\n  "name": "License Informatique",\n  "code": "LI",\n  "departmentId": 1,\n  "level": "LICENCE"\n}',
+            '/modules': '{\n  "name": "Algorithms",\n  "code": "ALG1",\n  "description": "Introduction to Algorithms"\n}',
+            '/teachers': '{\n  "firstName": "Ahmed",\n  "lastName": "Benali",\n  "email": "ahmed@univ.ma",\n  "type": "PERMANENT"\n}'
+          };
+          document.getElementById('request-body').value = bodies[path] || '{\n  \n}';
+        } else {
+          document.getElementById('request-body').value = '';
+        }
+      });
+    });
+
+    // Tabs
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+        document.getElementById(`tab-${tab.dataset.tab}`).style.display = '';
+      });
+    });
+
+    // Send request
+    document.getElementById('send-btn').addEventListener('click', async () => {
+      const baseUrl = document.getElementById('base-url').value;
+      const method = document.getElementById('method-select').value;
+      let url = document.getElementById('url-input').value;
+      const body = document.getElementById('request-body').value;
+      const statusEl = document.getElementById('response-status');
+      const timeEl = document.getElementById('response-time');
+      const bodyEl = document.getElementById('response-body');
+
+      // Add query params
+      const paramRows = document.querySelectorAll('#params-body tr');
+      const params = new URLSearchParams();
+      paramRows.forEach(row => {
+        const inputs = row.querySelectorAll('input');
+        if (inputs[0].value && inputs[1].value) params.append(inputs[0].value, inputs[1].value);
+      });
+      if (params.toString()) url += '?' + params.toString();
+
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      document.querySelectorAll('#headers-body tr').forEach(row => {
+        const inputs = row.querySelectorAll('input');
+        if (inputs[0].value && inputs[1].value) headers[inputs[0].value] = inputs[1].value;
+      });
+
+      const opts = { method, headers };
+      if (['POST', 'PUT'].includes(method) && body.trim()) opts.body = body;
+
+      const start = performance.now();
+      try {
+        const res = await fetch(`${baseUrl}${url}`, opts);
+        const elapsed = ((performance.now() - start) / 1000).toFixed(2);
+        const data = await res.json().catch(() => null);
+        const statusClass = res.ok ? 'status-2xx' : (res.status < 500 ? 'status-4xx' : 'status-5xx');
+        statusEl.innerHTML = `<span class="status-badge ${statusClass}">${res.status} ${res.statusText}</span>`;
+        timeEl.textContent = `${elapsed}s`;
+        bodyEl.textContent = JSON.stringify(data, null, 2);
+
+        // Add to history
+        history.unshift({ method, path: url, status: res.status });
+        if (history.length > 20) history.pop();
+        renderHistory();
+      } catch (e) {
+        const elapsed = ((performance.now() - start) / 1000).toFixed(2);
+        statusEl.innerHTML = `<span class="status-badge status-4xx">Error</span>`;
+        timeEl.textContent = `${elapsed}s`;
+        bodyEl.textContent = `Error: ${e.message}`;
+      }
+    });
+
+    function addParam() {
+      const tbody = document.getElementById('params-body');
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td><input placeholder="key"></td><td><input placeholder="value"></td>';
+      tbody.appendChild(tr);
+    }
+    function addHeader() {
+      const tbody = document.getElementById('headers-body');
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td><input placeholder="key"></td><td><input placeholder="value"></td>';
+      tbody.appendChild(tr);
+    }
+    function renderHistory() {
+      const el = document.getElementById('history-list');
+      if (history.length === 0) { el.innerHTML = 'No requests yet'; return; }
+      el.innerHTML = history.map(h =>
+        `<div class="history-item"><span class="method method-${h.method.toLowerCase()}">${h.method}</span><span class="path">${h.path}</span> <span style="float:right;color:${h.status < 400 ? 'var(--success)' : 'var(--error)'}">${h.status}</span></div>`
+      ).join('');
+    }
+  </script>
+</body>
+</html>

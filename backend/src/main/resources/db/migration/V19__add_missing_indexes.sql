@@ -1,0 +1,15 @@
+CREATE INDEX IF NOT EXISTS idx_accreditation_filiere ON accreditation(filiere_id);
+CREATE INDEX IF NOT EXISTS idx_etape_accreditation ON etape(accreditation_id);
+CREATE INDEX IF NOT EXISTS idx_module_accreditation ON module(accreditation_id);
+CREATE INDEX IF NOT EXISTS idx_element_module ON element_de_module(module_id);
+CREATE INDEX IF NOT EXISTS idx_activite_element ON activite_pedagogique(element_de_module_id);
+CREATE INDEX IF NOT EXISTS idx_diplome_enseignant ON diplome(enseignant_vacataire_id);
+CREATE INDEX IF NOT EXISTS idx_periode_annee ON periode_enseignement(annee_universitaire_id);
+CREATE INDEX IF NOT EXISTS idx_reunion_annee ON reunion_annuelle(annee_universitaire_id);
+CREATE INDEX IF NOT EXISTS idx_affectation_dept_departement ON affectation_dept(departement_id);
+CREATE INDEX IF NOT EXISTS idx_affectation_dept_enseignant ON affectation_dept(enseignant_id);
+CREATE INDEX IF NOT EXISTS idx_coordination_module ON coordination(module_id);
+CREATE INDEX IF NOT EXISTS idx_coordination_enseignant ON coordination(enseignant_id);
+CREATE INDEX IF NOT EXISTS idx_coordination_annee ON coordination(annee_universitaire_id);
+CREATE INDEX IF NOT EXISTS idx_affectation_ens_activite ON affectation_enseignement(activite_pedagogique_id);
+CREATE INDEX IF NOT EXISTS idx_password_reset_user ON password_reset_tokens(user_id);

@@ -1,0 +1,114 @@
+package fr.smartcampus.presentation.controller;
+
+import fr.smartcampus.application.service.AnneeUniversitaireService;
+import fr.smartcampus.domain.entity.AnneeUniversitaire;
+import fr.smartcampus.shared.dto.PaginatedResponse;
+import fr.smartcampus.shared.dto.request.AnneeUniversitaireRequest;
+import fr.smartcampus.shared.dto.response.AnneeUniversitaireResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/v1/annees-universitaires")
+@RequiredArgsConstructor
+@Tag(name = "AnneesUniversitaires", description = "Annee universitaire management")
+public class AnneeUniversitaireController extends BaseApiController {
+
+    private final AnneeUniversitaireService anneeUniversitaireService;
+
+    @GetMapping
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "List all annees universitaires")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Annees universitaires retrieved successfully")
+    })
+    public ResponseEntity<PaginatedResponse<AnneeUniversitaireResponse>> getAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "id") String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDir) {
+        Pageable pageable = createPageable(page, size, sortBy, sortDir);
+        PaginatedResponse<AnneeUniversitaire> result = anneeUniversitaireService.getAll(pageable);
+        PaginatedResponse<AnneeUniversitaireResponse> response = new PaginatedResponse<>(
+                result.getContent().stream().map(this::toResponse).toList(),
+                result.getPage(), result.getSize(), result.getTotalElements(), result.getTotalPages());
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Get an annee universitaire by ID")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Annee universitaire found"),
+            @ApiResponse(responseCode = "404", description = "Annee universitaire not found")
+    })
+    public ResponseEntity<AnneeUniversitaireResponse> getById(@PathVariable Long id) {
+        AnneeUniversitaire annee = anneeUniversitaireService.getById(id);
+        return ResponseEntity.ok(toResponse(annee));
+    }
+
+    @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Create a new annee universitaire")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "201", description = "Annee universitaire created successfully"),
+            @ApiResponse(responseCode = "400", description = "Invalid input")
+    })
+    public ResponseEntity<AnneeUniversitaireResponse> create(@Valid @RequestBody AnneeUniversitaireRequest request) {
+        AnneeUniversitaire annee = AnneeUniversitaire.builder()
+                .libelle(request.getLibelle())
+                .dateDebut(request.getDateDebut())
+                .dateFin(request.getDateFin())
+                .build();
+        AnneeUniversitaire created = anneeUniversitaireService.create(annee);
+        return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Update an annee universitaire")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Annee universitaire updated successfully"),
+            @ApiResponse(responseCode = "404", description = "Annee universitaire not found")
+    })
+    public ResponseEntity<AnneeUniversitaireResponse> update(@PathVariable Long id,
+                                                              @Valid @RequestBody AnneeUniversitaireRequest request) {
+        AnneeUniversitaire updated = AnneeUniversitaire.builder()
+                .libelle(request.getLibelle())
+                .dateDebut(request.getDateDebut())
+                .dateFin(request.getDateFin())
+                .build();
+        AnneeUniversitaire result = anneeUniversitaireService.update(id, updated);
+        return ResponseEntity.ok(toResponse(result));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Delete an annee universitaire")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "204", description = "Annee universitaire deleted successfully"),
+            @ApiResponse(responseCode = "404", description = "Annee universitaire not found")
+    })
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        anneeUniversitaireService.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    private AnneeUniversitaireResponse toResponse(AnneeUniversitaire a) {
+        return AnneeUniversitaireResponse.builder()
+                .id(a.getId()).libelle(a.getLibelle())
+                .dateDebut(a.getDateDebut()).dateFin(a.getDateFin())
+                .createdAt(a.getCreatedAt()).updatedAt(a.getUpdatedAt())
+                .build();
+    }
+}
+

@@ -1,0 +1,15 @@
+CREATE TABLE departement (
+    id BIGSERIAL PRIMARY KEY,
+    nom VARCHAR(100) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE filiere (
+    id BIGSERIAL PRIMARY KEY,
+    titre VARCHAR(100) NOT NULL,
+    departement_id BIGINT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_filiere_departement FOREIGN KEY (departement_id) REFERENCES departement(id)
+);

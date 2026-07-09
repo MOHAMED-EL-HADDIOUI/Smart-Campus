@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "smartcampus.fullname" . }}-config
+  labels:
+    {{- include "smartcampus.labels" . | nindent 4 }}
+data:
+  # Database Configuration
+  DB_HOST: {{ .Values.config.db.host | quote }}
+  DB_PORT: {{ .Values.config.db.port | quote }}
+  DB_NAME: {{ .Values.config.db.name | quote }}
+  
+  # JWT Configuration
+  JWT_EXPIRATION: {{ .Values.config.jwt.expiration | quote }}
+  
+  # Frontend Configuration
+  REACT_APP_API_URL: {{ .Values.config.frontend.apiUrl | quote }}
+  REACT_APP_WS_URL: {{ .Values.config.frontend.wsUrl | quote }}
+  REACT_APP_NAME: {{ .Values.config.frontend.name | quote }}
+  REACT_APP_VERSION: {{ .Values.config.frontend.version | quote }}
+  
+  # Application Configuration
+  APP_NAME: {{ .Values.config.frontend.name | quote }}
+  APP_VERSION: {{ .Values.config.frontend.version | quote }}
+  APP_ENVIRONMENT: "production"
+  
+  # Feature Flags
+  FEATURE_WEBSOCKET: {{ .Values.config.features.websocket | quote }}
+  FEATURE_NOTIFICATIONS: {{ .Values.config.features.notifications | quote }}
+  FEATURE_ANALYTICS: {{ .Values.config.features.analytics | quote }}

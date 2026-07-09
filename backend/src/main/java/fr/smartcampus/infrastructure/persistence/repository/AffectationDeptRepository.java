@@ -1,0 +1,14 @@
+package fr.smartcampus.infrastructure.persistence.repository;
+
+import fr.smartcampus.domain.entity.AffectationDept;
+import org.hibernate.annotations.Where;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+@Repository
+@Where(clause = "deleted = false")
+public interface AffectationDeptRepository extends JpaRepository<AffectationDept, Long> {
+    Page<AffectationDept> findByEnseignantPermanentId(Long enseignantPermanentId, Pageable pageable);
+}

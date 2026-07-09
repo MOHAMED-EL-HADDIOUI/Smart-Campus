@@ -1,0 +1,282 @@
+{{- if .Values.monitoring.enabled }}
+{{- if .Values.monitoring.prometheus.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "smartcampus.fullname" . }}-prometheus-config
+  labels:
+    {{- include "smartcampus.labels" . | nindent 4 }}
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: {{ .Values.monitoring.prometheus.scrapeInterval }}
+      evaluation_interval: 15s
+      scrape_timeout: 10s
+    
+    rule_files:
+      - "alert_rules.yml"
+    
+    alerting:
+      alertmanagers:
+        - static_configs:
+            - targets:
+              # - alertmanager:9093
+    
+    scrape_configs:
+      - job_name: 'prometheus'
+        static_configs:
+          - targets: ['localhost:9090']
+      
+      - job_name: 'smartcampus-backend'
+        metrics_path: '/actuator/prometheus'
+        scrape_interval: 30s
+        static_configs:
+          - targets: ['{{ include "smartcampus.fullname" . }}-backend:80']
+            labels:
+              app: 'smartcampus-backend'
+              environment: 'production'
+      
+      - job_name: 'smartcampus-frontend'
+        static_configs:
+          - targets: ['{{ include "smartcampus.fullname" . }}-frontend:80']
+            labels:
+              app: 'smartcampus-frontend'
+              environment: 'production'
+      
+      - job_name: 'postgres'
+        static_configs:
+          - targets: ['{{ include "smartcampus.fullname" . }}-postgres:5432']
+            labels:
+              app: 'postgres'
+              environment: 'production'
+      
+      - job_name: 'redis'
+        static_configs:
+          - targets: ['{{ include "smartcampus.fullname" . }}-redis:6379']
+            labels:
+              app: 'redis'
+              environment: 'production'
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "smartcampus.fullname" . }}-prometheus
+  labels:
+    {{- include "smartcampus.labels" . | nindent 4 }}
+    app: prometheus
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "smartcampus.selectorLabels" . | nindent 6 }}
+      app: prometheus
+  template:
+    metadata:
+      labels:
+        {{- include "smartcampus.labels" . | nindent 8 }}
+        app: prometheus
+    spec:
+      containers:
+      - name: prometheus
+        image: prom/prometheus:latest
+        ports:
+        - containerPort: 9090
+          name: prometheus
+          protocol: TCP
+        args:
+          - '--config.file=/etc/prometheus/prometheus.yml'
+          - '--storage.tsdb.path=/prometheus'
+          - '--storage.tsdb.retention.time=30d'
+          - '--web.enable-lifecycle'
+        resources:
+          requests:
+            cpu: "250m"
+            memory: "256Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+        volumeMounts:
+        - name: prometheus-config
+          mountPath: /etc/prometheus
+        - name: prometheus-data
+          mountPath: /prometheus
+        livenessProbe:
+          httpGet:
+            path: /-/healthy
+            port: 9090
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /-/ready
+            port: 9090
+          initialDelaySeconds: 10
+          periodSeconds: 10
+      volumes:
+      - name: prometheus-config
+        configMap:
+          name: {{ include "smartcampus.fullname" . }}-prometheus-config
+      - name: prometheus-data
+        emptyDir: {}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "smartcampus.fullname" . }}-prometheus
+  labels:
+    {{- include "smartcampus.labels" . | nindent 4 }}
+    app: prometheus
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "smartcampus.selectorLabels" . | nindent 4 }}
+    app: prometheus
+  ports:
+  - name: prometheus
+    port: 9090
+    targetPort: 9090
+    protocol: TCP
+{{- end }}
+
+{{- if .Values.monitoring.grafana.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "smartcampus.fullname" . }}-grafana
+  labels:
+    {{- include "smartcampus.labels" . | nindent 4 }}
+    app: grafana
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "smartcampus.selectorLabels" . | nindent 6 }}
+      app: grafana
+  template:
+    metadata:
+      labels:
+        {{- include "smartcampus.labels" . | nindent 8 }}
+        app: grafana
+    spec:
+      containers:
+      - name: grafana
+        image: grafana/grafana:latest
+        ports:
+        - containerPort: 3000
+          name: grafana
+          protocol: TCP
+        env:
+        - name: GF_SECURITY_ADMIN_USER
+          value: {{ .Values.monitoring.grafana.adminUser | default "admin" | quote }}
+        - name: GF_SECURITY_ADMIN_PASSWORD
+          value: {{ .Values.monitoring.grafana.adminPassword | quote }}
+        - name: GF_USERS_ALLOW_SIGN_UP
+          value: "false"
+        resources:
+          requests:
+            cpu: "250m"
+            memory: "256Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+        volumeMounts:
+        - name: grafana-data
+          mountPath: /var/lib/grafana
+        - name: grafana-datasources
+          mountPath: /etc/grafana/provisioning/datasources
+        - name: grafana-dashboards-provider
+          mountPath: /etc/grafana/provisioning/dashboards
+        - name: grafana-dashboards
+          mountPath: /var/lib/grafana/dashboards
+        livenessProbe:
+          httpGet:
+            path: /api/health
+            port: 3000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /api/health
+            port: 3000
+          initialDelaySeconds: 10
+          periodSeconds: 10
+      volumes:
+      - name: grafana-data
+        emptyDir: {}
+      - name: grafana-datasources
+        configMap:
+          name: {{ include "smartcampus.fullname" . }}-grafana-datasources
+      - name: grafana-dashboards-provider
+        configMap:
+          name: {{ include "smartcampus.fullname" . }}-grafana-dashboards-provider
+      - name: grafana-dashboards
+        configMap:
+          name: {{ include "smartcampus.fullname" . }}-grafana-dashboards
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "smartcampus.fullname" . }}-grafana-datasources
+  labels:
+    {{- include "smartcampus.labels" . | nindent 4 }}
+data:
+  datasources.yaml: |
+    apiVersion: 1
+    
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        access: proxy
+        url: http://{{ include "smartcampus.fullname" . }}-prometheus:9090
+        isDefault: true
+        editable: true
+        jsonData:
+          timeInterval: "15s"
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "smartcampus.fullname" . }}-grafana-dashboards-provider
+  labels:
+    {{- include "smartcampus.labels" . | nindent 4 }}
+data:
+  dashboards.yaml: |
+    apiVersion: 1
+    
+    providers:
+      - name: 'default'
+        orgId: 1
+        folder: ''
+        type: file
+        disableDeletion: false
+        editable: true
+        updateIntervalSeconds: 10
+        allowUiUpdates: true
+        options:
+          path: /var/lib/grafana/dashboards
+          foldersFromFilesStructure: true
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "smartcampus.fullname" . }}-grafana
+  labels:
+    {{- include "smartcampus.labels" . | nindent 4 }}
+    app: grafana
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "smartcampus.selectorLabels" . | nindent 4 }}
+    app: grafana
+  ports:
+  - name: grafana
+    port: 3000
+    targetPort: 3000
+    protocol: TCP
+{{- end }}
+{{- end }}

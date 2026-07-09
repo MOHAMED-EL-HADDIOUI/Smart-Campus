@@ -1,0 +1,19 @@
+apiVersion: v2
+name: smartcampus
+description: Helm chart for SmartCampus Enterprise v2.0
+type: application
+version: 2.0.0
+appVersion: "2.0"
+keywords:
+  - smartcampus
+  - enterprise
+  - education
+  - management
+maintainers:
+  - name: SmartCampus Team
+    email: devops@smartcampus.example.com
+home: https://smartcampus.example.com
+sources:
+  - https://github.com/smartcampus/enterprise
+icon: https://smartcampus.example.com/logo.png
+dependencies: []
