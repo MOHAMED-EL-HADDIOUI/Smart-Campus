@@ -1,6 +1,9 @@
 import { Component, type ReactNode, type ErrorInfo } from 'react';
 import { Alert, Button, Box, Typography } from '@mui/material';
 
+// ErrorBoundary is a class component and cannot use hooks.
+// We use a simple hardcoded fallback for the error message label.
+
 interface Props {
   children: ReactNode;
   fallback?: ReactNode;

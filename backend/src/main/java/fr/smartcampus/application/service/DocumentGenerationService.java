@@ -3,6 +3,7 @@ package fr.smartcampus.application.service;
 import com.itextpdf.kernel.colors.ColorConstants;
 import com.itextpdf.kernel.colors.DeviceGray;
 import com.itextpdf.kernel.colors.DeviceRgb;
+import com.itextpdf.kernel.font.PdfFont;
 import com.itextpdf.kernel.font.PdfFontFactory;
 import com.itextpdf.kernel.geom.PageSize;
 import com.itextpdf.kernel.pdf.PdfDocument;
@@ -406,7 +407,7 @@ public class DocumentGenerationService {
         return baos.toByteArray();
     }
 
-    private void addUniversityHeader(Document document, var font, var boldFont) {
+    private void addUniversityHeader(Document document, PdfFont font, PdfFont boldFont) {
         document.add(new Paragraph("SMARTCAMPUS UNIVERSITY")
                 .setFont(boldFont).setFontSize(16).setFontColor(UNIVERSITY_BLUE)
                 .setTextAlignment(TextAlignment.CENTER).setMarginBottom(2));
@@ -420,7 +421,7 @@ public class DocumentGenerationService {
         document.add(line.setMarginBottom(10));
     }
 
-    private void addSignatureBlock(Document document, var font) {
+    private void addSignatureBlock(Document document, PdfFont font) {
         document.add(new Paragraph("\n\n"));
         Table sigTable = new Table(UnitValue.createPercentArray(new float[]{50, 50}))
                 .useAllAvailableWidth();

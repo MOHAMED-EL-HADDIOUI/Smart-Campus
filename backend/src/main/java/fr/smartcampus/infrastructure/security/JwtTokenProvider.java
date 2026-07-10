@@ -38,10 +38,10 @@ public class JwtTokenProvider {
     private String jwtSecret;
 
     @Value("${app.jwt.expiration-ms}")
-    private long jwtExpirationMs;
+    private Long jwtExpirationMs;
 
     @Value("${app.jwt.refresh-expiration-ms}")
-    private long refreshExpirationMs;
+    private Long refreshExpirationMs;
 
     @Value("${app.jwt.rotation.legacy-secrets:}")
     private String legacySecretsConfig;
@@ -82,7 +82,7 @@ public class JwtTokenProvider {
         return Jwts.builder()
                 .subject(userDetails.getUsername())
                 .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + jwtExpirationMs))
+                .expiration(new Date(System.currentTimeMillis() + (jwtExpirationMs != null ? jwtExpirationMs : 0L)))
                 .claim("tokenType", "access")
                 .signWith(getSigningKey())
                 .compact();
@@ -92,7 +92,7 @@ public class JwtTokenProvider {
         return Jwts.builder()
                 .subject(userDetails.getUsername())
                 .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + refreshExpirationMs))
+                .expiration(new Date(System.currentTimeMillis() + (refreshExpirationMs != null ? refreshExpirationMs : 0L)))
                 .claim("tokenType", "refresh")
                 .signWith(getSigningKey())
                 .compact();
@@ -154,11 +154,11 @@ public class JwtTokenProvider {
     }
 
     public long getJwtExpirationMs() {
-        return jwtExpirationMs;
+        return jwtExpirationMs != null ? jwtExpirationMs : 0L;
     }
 
     public long getRefreshExpirationMs() {
-        return refreshExpirationMs;
+        return refreshExpirationMs != null ? refreshExpirationMs : 0L;
     }
 
     public int getLegacyKeyCount() {

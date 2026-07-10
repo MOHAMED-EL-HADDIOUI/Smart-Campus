@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import fr.smartcampus.application.service.AuditLogService;
+import fr.smartcampus.domain.entity.BaseEntity;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -11,7 +12,6 @@ import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Pointcut;
-import org.springframework.data.repository.CrudRepository;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -19,7 +19,6 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.lang.reflect.Method;
-import java.util.Optional;
 
 @Slf4j
 @Aspect
@@ -65,8 +64,8 @@ public class AuditAspect {
         Long entityId = null;
         Object oldEntity = null;
 
-        if (args.length > 0 && args[0] instanceof Long) {
-            entityId = (Long) args[0];
+        if (args.length > 0 && args[0] instanceof Long id) {
+            entityId = id;
         }
 
         if (args.length > 1) {
@@ -74,7 +73,7 @@ public class AuditAspect {
         }
 
         if (entityId != null && !entityName.isEmpty()) {
-            oldEntity = findEntity(joinPoint, entityId);
+            oldEntity = findEntityById(joinPoint, entityId);
         }
 
         Object result = joinPoint.proceed();
@@ -94,13 +93,13 @@ public class AuditAspect {
         Long entityId = null;
         String entityName = extractEntityNameFromMethod(joinPoint);
 
-        if (args.length > 0 && args[0] instanceof Long) {
-            entityId = (Long) args[0];
+        if (args.length > 0 && args[0] instanceof Long id) {
+            entityId = id;
         }
 
         Object oldEntity = null;
         if (entityId != null) {
-            oldEntity = findEntity(joinPoint, entityId);
+            oldEntity = findEntityById(joinPoint, entityId);
         }
 
         Object result = joinPoint.proceed();
@@ -153,36 +152,48 @@ public class AuditAspect {
     }
 
     private Long extractId(Object entity) {
-        try {
-            Method getIdMethod = entity.getClass().getMethod("getId");
-            Object id = getIdMethod.invoke(entity);
-            if (id instanceof Long) {
-                return (Long) id;
+        if (entity instanceof BaseEntity baseEntity) {
+            try {
+                Method getIdMethod = entity.getClass().getMethod("getId");
+                Object id = getIdMethod.invoke(entity);
+                if (id instanceof Long longId) {
+                    return longId;
+                }
+            } catch (Exception e) {
+                log.debug("Could not extract ID from entity of type {}", entity.getClass().getSimpleName(), e);
             }
-        } catch (Exception e) {
-            log.debug("Could not extract ID from entity", e);
         }
         return null;
     }
 
-    private Object findEntity(ProceedingJoinPoint joinPoint, Long entityId) {
+    /**
+     * Finds the entity before modification using the service's getById method.
+     * Falls back to reflection-based discovery if no cached approach works.
+     */
+    private Object findEntityById(ProceedingJoinPoint joinPoint, Long entityId) {
         try {
             Object target = joinPoint.getTarget();
-            Method[] methods = target.getClass().getMethods();
-            for (Method method : methods) {
-                if (method.getName().equals("getById") && method.getParameterCount() == 1) {
-                    method.setAccessible(true);
-                    Object result = method.invoke(target, entityId);
-                    if (result instanceof Optional) {
-                        return ((Optional<?>) result).orElse(null);
+            try {
+                Method getByIdMethod = target.getClass().getMethod("getById", Long.class);
+                return getByIdMethod.invoke(target, entityId);
+            } catch (NoSuchMethodException e) {
+                try {
+                    Method findByIdMethod = target.getClass().getMethod("findById", Long.class);
+                    Object result = findByIdMethod.invoke(target, entityId);
+                    if (result instanceof java.util.Optional<?> opt) {
+                        return opt.orElse(null);
                     }
                     return result;
+                } catch (NoSuchMethodException e2) {
+                    log.debug("Service {} has no getById/findById method; audit will skip old values",
+                            target.getClass().getSimpleName());
+                    return null;
                 }
             }
         } catch (Exception e) {
-            log.debug("Could not find entity before operation", e);
+            log.debug("Could not find entity before operation on {}", entityId, e);
+            return null;
         }
-        return null;
     }
 
     private String extractEntityNameFromMethod(ProceedingJoinPoint joinPoint) {

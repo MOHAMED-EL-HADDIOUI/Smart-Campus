@@ -17,6 +17,7 @@ import MeetingsPage from './pages/meetings/MeetingsPage';
 import CalendarPage from './pages/calendar/CalendarPage';
 import SettingsPage from './pages/settings/SettingsPage';
 import ProfilePage from './pages/profile/ProfilePage';
+import NotFoundPage from './pages/not-found/NotFoundPage';
 import LoadingSpinner from './components/common/LoadingSpinner';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -67,7 +68,7 @@ export default function App() {
         <Route path="settings" element={<SettingsPage />} />
         <Route path="profile" element={<ProfilePage />} />
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }

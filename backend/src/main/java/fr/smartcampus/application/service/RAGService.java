@@ -20,6 +20,14 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
+// FIXME(AI-002): Embeddings are stored as stringified float arrays in a TEXT column.
+//  Migrate to pgvector type for proper indexed ANN search:
+//  1. CREATE EXTENSION vector;
+//  2. ALTER TABLE ai_documents ADD COLUMN embedding_vector vector(1536);
+//  3. CREATE INDEX ON ai_documents USING ivfflat (embedding_vector vector_cosine_ops);
+//  4. Update Java code to store/query via pgvector JDBC type.
+//  Current approach loads ALL documents and computes cosine similarity in-memory (O(n)).
+
 @Service
 @RequiredArgsConstructor
 @Transactional

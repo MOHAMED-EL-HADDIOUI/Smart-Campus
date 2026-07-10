@@ -6,6 +6,7 @@ import { SnackbarProvider } from 'notistack';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { AuthProvider } from './contexts/AuthContext';
 import ErrorBoundary from './components/common/ErrorBoundary';
+import { I18nProvider } from './i18n/I18nContext';
 import App from './App';
 import './theme/global.css';
 
@@ -25,15 +26,17 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <ThemeProvider>
           <AuthProvider>
-            <SnackbarProvider
-              maxSnack={3}
-              anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-              autoHideDuration={4000}
-            >
-              <ErrorBoundary>
-                <App />
-              </ErrorBoundary>
-            </SnackbarProvider>
+            <I18nProvider>
+              <SnackbarProvider
+                maxSnack={3}
+                anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+                autoHideDuration={4000}
+              >
+                <ErrorBoundary>
+                  <App />
+                </ErrorBoundary>
+              </SnackbarProvider>
+            </I18nProvider>
           </AuthProvider>
         </ThemeProvider>
       </BrowserRouter>

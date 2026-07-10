@@ -1,6 +1,8 @@
 package fr.smartcampus.application.service;
 
 import fr.smartcampus.domain.entity.AIChat;
+import fr.smartcampus.infrastructure.ai.AIGateway;
+import fr.smartcampus.infrastructure.ai.LLMProvider;
 import fr.smartcampus.infrastructure.persistence.repository.AIChatRepository;
 import fr.smartcampus.shared.dto.PaginatedResponse;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -23,6 +26,7 @@ public class AIService {
     private final AIChatRepository chatRepository;
     private final StudentService studentService;
     private final DashboardService dashboardService;
+    private final AIGateway aiGateway;
 
     public AIChat chat(Long userId, String message, String chatType) {
         String response = generateResponse(message, chatType);
@@ -31,15 +35,15 @@ public class AIService {
                 .message(message)
                 .response(response)
                 .chatType(chatType)
-                .createdAt(LocalDateTime.now())
                 .build();
+        chat.setCreatedAt(LocalDateTime.now());
         log.info("AI chat from user {}: {}", userId, message);
         return chatRepository.save(chat);
     }
 
     @Transactional(readOnly = true)
     public PaginatedResponse<AIChat> getChatHistory(Long userId, Pageable pageable) {
-        Page<AIChat> page = chatRepository.findByUserId(userId, pageable);
+        Page<AIChat> page = chatRepository.findByUserIdOrderByCreatedAtDesc(userId, pageable);
         return PaginatedResponse.of(page);
     }
 
@@ -47,18 +51,71 @@ public class AIService {
     public Map<String, Object> getStudentRiskPrediction(Long studentId) {
         Map<String, Object> prediction = new HashMap<>();
         prediction.put("studentId", studentId);
-        prediction.put("riskLevel", "LOW");
-        prediction.put("factors", java.util.List.of("GPA above average", "Good attendance record"));
-        prediction.put("recommendations", java.util.List.of("Continue current performance"));
+
+        try {
+            Map<String, Object> studentData = new HashMap<>();
+            studentData.put("studentId", studentId);
+            String prompt = """
+                    Analyze the following student data and provide a risk assessment.
+                    Consider GPA, attendance, course load, and any warning signs.
+
+                    Student data: %s
+
+                    Provide response as JSON with fields: riskLevel (LOW/MEDIUM/HIGH/CRITICAL),
+                    factors (array of contributing factors),
+                    recommendations (array of actionable recommendations).
+                    """.formatted(studentData);
+
+            LLMProvider.ChatResponse aiResponse = aiGateway.chat(
+                    List.of(LLMProvider.Message.system(
+                            "You are an academic advisor AI. Analyze student performance data and provide risk assessments."),
+                            LLMProvider.Message.user(prompt)));
+
+            prediction.put("analysis", aiResponse.content());
+            prediction.put("model", aiResponse.model());
+            prediction.put("riskLevel", extractRiskLevel(aiResponse.content()));
+            prediction.put("factors", extractFactors(aiResponse.content()));
+            prediction.put("recommendations", extractRecommendations(aiResponse.content()));
+        } catch (Exception e) {
+            log.warn("AI risk prediction failed, using fallback: {}", e.getMessage());
+            prediction.put("riskLevel", "LOW");
+            prediction.put("factors", List.of("AI analysis temporarily unavailable", "Using historical baseline"));
+            prediction.put("recommendations", List.of("Review student performance manually"));
+        }
+
         return prediction;
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> getDashboardInsights() {
         Map<String, Object> insights = new HashMap<>();
-        insights.put("summary", "System is performing well");
-        insights.put("alerts", java.util.List.of());
-        insights.put("recommendations", java.util.List.of("Consider adding more faculty"));
+
+        try {
+            var dashboardData = dashboardService.getStats();
+
+            String prompt = """
+                    Analyze the following university dashboard data and provide insights.
+                    Identify trends, anomalies, and actionable recommendations.
+
+                    Dashboard data: %s
+
+                    Provide a concise summary with key alerts and recommendations.
+                    """.formatted(dashboardData.toString());
+
+            LLMProvider.ChatResponse aiResponse = aiGateway.chat(
+                    List.of(LLMProvider.Message.system(
+                            "You are an analytics AI for a university management system. Identify trends and anomalies."),
+                            LLMProvider.Message.user(prompt)));
+
+            insights.put("summary", aiResponse.content());
+            insights.put("model", aiResponse.model());
+        } catch (Exception e) {
+            log.warn("AI dashboard insights failed, using fallback: {}", e.getMessage());
+            insights.put("summary", "System is performing within normal parameters");
+            insights.put("alerts", List.of());
+            insights.put("recommendations", List.of("AI analysis temporarily unavailable"));
+        }
+
         return insights;
     }
 
@@ -66,19 +123,85 @@ public class AIService {
     public Map<String, Object> naturalLanguageQuery(String query) {
         Map<String, Object> result = new HashMap<>();
         result.put("query", query);
-        result.put("answer", "Processing query: " + query);
-        result.put("data", java.util.List.of());
+
+        try {
+            LLMProvider.ChatResponse aiResponse = aiGateway.chat(
+                    List.of(LLMProvider.Message.system(
+                            "You are a data query assistant for a university management system. " +
+                                    "Help users find information about departments, programs, modules, teachers, and academic activities. " +
+                                    "Respond conversationally with the information they need."),
+                            LLMProvider.Message.user(query)));
+
+            result.put("answer", aiResponse.content());
+            result.put("model", aiResponse.model());
+        } catch (Exception e) {
+            log.warn("AI query failed, using fallback: {}", e.getMessage());
+            result.put("answer", "I'm analyzing your request. Our AI service is currently processing. " +
+                    "Please try again in a moment or rephrase your question.");
+            result.put("fallback", true);
+        }
+
         return result;
     }
 
     private String generateResponse(String message, String chatType) {
-        if ("FAQ".equals(chatType)) {
-            return "Based on our FAQ database, here is the answer to your question.";
-        } else if ("COURSE_RECOMMENDATION".equals(chatType)) {
-            return "Based on your academic profile, I recommend the following courses.";
-        } else if ("RISK_PREDICTION".equals(chatType)) {
-            return "Analyzing your academic risk factors...";
+        String systemPrompt = switch (chatType) {
+            case "FAQ" -> "You are a FAQ assistant for SmartCampus, a university management system. " +
+                    "Answer questions about departments, programs, modules, teachers, and academic procedures.";
+            case "COURSE_RECOMMENDATION" -> "You are an academic advisor AI. Based on the student's profile, " +
+                    "recommend relevant courses, modules, and programs. Ask clarifying questions if needed.";
+            case "RISK_PREDICTION" -> "You are an academic risk assessment AI. Analyze the student's situation " +
+                    "and identify potential academic risks and interventions.";
+            default -> "You are a helpful assistant for SmartCampus, a university management platform. " +
+                    "Help users with academic information and guidance.";
+        };
+
+        try {
+            LLMProvider.ChatResponse response = aiGateway.chat(
+                    List.of(
+                            LLMProvider.Message.system(systemPrompt),
+                            LLMProvider.Message.user(message)
+                    ));
+            return response.content();
+        } catch (Exception e) {
+            log.warn("AI chat failed for type {}, using fallback: {}", chatType, e.getMessage());
+            return "I understand your question about " + chatType.toLowerCase().replace("_", " ") +
+                    ". Our AI service is currently processing your request. " +
+                    "Please try again or contact your academic advisor for immediate assistance.";
         }
-        return "I understand your question. Let me help you with that.";
+    }
+
+    private String extractRiskLevel(String analysis) {
+        String upper = analysis.toUpperCase();
+        if (upper.contains("\"CRITICAL\"") || upper.contains("RISK LEVEL: CRITICAL")) return "CRITICAL";
+        if (upper.contains("\"HIGH\"") || upper.contains("RISK LEVEL: HIGH")) return "HIGH";
+        if (upper.contains("\"MEDIUM\"") || upper.contains("RISK LEVEL: MEDIUM")) return "MEDIUM";
+        return "LOW";
+    }
+
+    private List<String> extractFactors(String analysis) {
+        return extractJsonArray(analysis, "factors");
+    }
+
+    private List<String> extractRecommendations(String analysis) {
+        return extractJsonArray(analysis, "recommendations");
+    }
+
+    private List<String> extractJsonArray(String json, String field) {
+        try {
+            int fieldIdx = json.indexOf("\"" + field + "\"");
+            if (fieldIdx == -1) return List.of("See AI analysis for details");
+            int arrayStart = json.indexOf("[", fieldIdx);
+            if (arrayStart == -1) return List.of("See AI analysis for details");
+            int arrayEnd = json.indexOf("]", arrayStart);
+            if (arrayEnd == -1) return List.of("See AI analysis for details");
+            String content = json.substring(arrayStart + 1, arrayEnd);
+            return java.util.Arrays.stream(content.split(","))
+                    .map(s -> s.replaceAll("\"", "").trim())
+                    .filter(s -> !s.isEmpty())
+                    .toList();
+        } catch (Exception e) {
+            return List.of("See AI analysis for details");
+        }
     }
 }

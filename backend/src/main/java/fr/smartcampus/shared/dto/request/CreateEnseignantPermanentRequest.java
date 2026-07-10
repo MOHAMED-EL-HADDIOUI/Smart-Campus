@@ -1,6 +1,6 @@
 package fr.smartcampus.shared.dto.request;
 
-import fr.smartcampus.domain.entity.GradeEnum;
+import fr.smartcampus.shared.enums.GradeEnum;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

@@ -16,8 +16,10 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.net.MalformedURLException;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.nio.file.Paths;
 
 import fr.smartcampus.shared.exception.BadRequestException;
@@ -73,9 +75,14 @@ public class FileUploadController {
             @PathVariable String filename) {
         try {
             Path filePath = fileUploadService.getFilePath(directory, filename);
-            Path resolved = filePath.toRealPath();
-            if (!resolved.startsWith(Paths.get(uploadDir).toRealPath())) {
-                throw new BadRequestException("Path traversal detected");
+            try {
+                Path uploadBase = Paths.get(uploadDir).toRealPath();
+                Path resolved = filePath.toRealPath();
+                if (!resolved.startsWith(uploadBase)) {
+                    throw new BadRequestException("Path traversal detected");
+                }
+            } catch (IOException e) {
+                throw new RuntimeException("Failed to resolve file path", e);
             }
             Resource resource = new UrlResource(filePath.toUri());
 

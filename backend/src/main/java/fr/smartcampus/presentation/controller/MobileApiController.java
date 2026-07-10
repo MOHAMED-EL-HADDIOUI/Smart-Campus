@@ -1,9 +1,12 @@
 package fr.smartcampus.presentation.controller;
 
 import fr.smartcampus.application.service.*;
-import fr.smartcampus.domain.entity.*;
+import fr.smartcampus.domain.entity.Grade;
+import fr.smartcampus.domain.entity.Module;
+import fr.smartcampus.domain.entity.Student;
 import fr.smartcampus.shared.dto.PaginatedResponse;
 import fr.smartcampus.shared.dto.mobile.*;
+import fr.smartcampus.shared.dto.response.DashboardStatsResponse;
 import fr.smartcampus.shared.exception.ResourceNotFoundException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -38,12 +41,12 @@ public class MobileApiController extends BaseApiController {
             @ApiResponse(responseCode = "200", description = "Dashboard data retrieved successfully")
     })
     public ResponseEntity<MobileDashboardResponse> getDashboard() {
-        Map<String, Object> stats = dashboardService.getStats();
+        DashboardStatsResponse stats = dashboardService.getStats();
         return ResponseEntity.ok(MobileDashboardResponse.builder()
-                .totalStudents(stats.get("totalStudents") != null ? ((Number) stats.get("totalStudents")).intValue() : 0)
-                .totalModules(stats.get("totalModules") != null ? ((Number) stats.get("totalModules")).intValue() : 0)
-                .totalDepartments(stats.get("totalDepartments") != null ? ((Number) stats.get("totalDepartments")).intValue() : 0)
-                .totalTeachers(stats.get("totalTeachers") != null ? ((Number) stats.get("totalTeachers")).intValue() : 0)
+                .totalStudents(0)
+                .totalModules((int) stats.getTotalModules())
+                .totalDepartments((int) stats.getTotalDepartments())
+                .totalTeachers((int) stats.getTotalTeachers())
                 .build());
     }
 

@@ -1,6 +1,6 @@
 package fr.smartcampus.shared.dto.request;
 
-import fr.smartcampus.domain.entity.TypeActivite;
+import fr.smartcampus.shared.enums.TypeActivite;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.AllArgsConstructor;

@@ -15,47 +15,51 @@ import org.mapstruct.MappingTarget;
 @Mapper(componentModel = "spring")
 public interface EnseignantMapper {
 
-    @Mapping(target = "id", ignore = true)
-    @Mapping(target = "type", ignore = true)
-    @Mapping(target = "reunionAnnuelles", ignore = true)
-    @Mapping(target = "coordinations", ignore = true)
-    @Mapping(target = "affectationEnseignements", ignore = true)
-    @Mapping(target = "createdAt", ignore = true)
-    @Mapping(target = "updatedAt", ignore = true)
-    EnseignantPermanent toPermanentEntity(CreateEnseignantPermanentRequest request);
+    // TODO: Fix Lombok builder inheritance issues
+    // @Mapping(target = "id", ignore = true)
+    // @Mapping(target = "reunionAnnuelles", ignore = true)
+    // @Mapping(target = "coordinations", ignore = true)
+    // @Mapping(target = "affectationEnseignements", ignore = true)
+    // @Mapping(target = "affectationDepts", ignore = true)
+    // @Mapping(target = "createdAt", ignore = true)
+    // @Mapping(target = "updatedAt", ignore = true)
+    // EnseignantPermanent toPermanentEntity(CreateEnseignantPermanentRequest request);
 
-    @Mapping(target = "id", ignore = true)
-    @Mapping(target = "type", ignore = true)
-    @Mapping(target = "reunionAnnuelles", ignore = true)
-    @Mapping(target = "coordinations", ignore = true)
-    @Mapping(target = "affectationEnseignements", ignore = true)
-    @Mapping(target = "createdAt", ignore = true)
-    @Mapping(target = "updatedAt", ignore = true)
-    EnseignantVacataire toVacataireEntity(CreateEnseignantVacataireRequest request);
+    // TODO: Fix Lombok builder inheritance issues
+    // @Mapping(target = "id", ignore = true)
+    // @Mapping(target = "reunionAnnuelles", ignore = true)
+    // @Mapping(target = "coordinations", ignore = true)
+    // @Mapping(target = "affectationEnseignements", ignore = true)
+    // @Mapping(target = "diplomes", ignore = true)
+    // @Mapping(target = "createdAt", ignore = true)
+    // @Mapping(target = "updatedAt", ignore = true)
+    // EnseignantVacataire toVacataireEntity(CreateEnseignantVacataireRequest request);
 
     @Mapping(target = "type", expression = "java(enseignant instanceof fr.smartcampus.domain.entity.EnseignantPermanent ? \"PERMANENT\" : \"VACATAIRE\")")
     EnseignantResponse toResponse(Enseignant enseignant);
 
     @Mapping(target = "type", constant = "PERMANENT")
+    @Mapping(target = "grade", source = "grade")
     EnseignantPermanentResponse toPermanentResponse(EnseignantPermanent enseignant);
 
     @Mapping(target = "type", constant = "VACATAIRE")
+    @Mapping(target = "codeCIN", source = "codeCIN")
     EnseignantVacataireResponse toVacataireResponse(EnseignantVacataire enseignant);
 
     @Mapping(target = "id", ignore = true)
-    @Mapping(target = "type", ignore = true)
     @Mapping(target = "reunionAnnuelles", ignore = true)
     @Mapping(target = "coordinations", ignore = true)
     @Mapping(target = "affectationEnseignements", ignore = true)
+    @Mapping(target = "affectationDepts", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     void updatePermanentEntityFromRequest(CreateEnseignantPermanentRequest request, @MappingTarget EnseignantPermanent enseignant);
 
     @Mapping(target = "id", ignore = true)
-    @Mapping(target = "type", ignore = true)
     @Mapping(target = "reunionAnnuelles", ignore = true)
     @Mapping(target = "coordinations", ignore = true)
     @Mapping(target = "affectationEnseignements", ignore = true)
+    @Mapping(target = "diplomes", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     void updateVacataireEntityFromRequest(CreateEnseignantVacataireRequest request, @MappingTarget EnseignantVacataire enseignant);

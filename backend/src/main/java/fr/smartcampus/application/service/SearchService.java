@@ -4,6 +4,7 @@ import fr.smartcampus.infrastructure.persistence.repository.*;
 import fr.smartcampus.shared.dto.response.*;
 import fr.smartcampus.shared.mapper.*;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,7 +14,10 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
+@Slf4j
 public class SearchService {
+
+    private static final int MAX_RESULTS = 50;
 
     private final DepartementRepository departementRepository;
     private final FiliereRepository filiereRepository;
@@ -51,6 +55,7 @@ public class SearchService {
         return departementRepository.findByNomContainingIgnoreCase(query)
                 .stream()
                 .map(departementMapper::toResponse)
+                .limit(MAX_RESULTS)
                 .toList();
     }
 
@@ -58,6 +63,7 @@ public class SearchService {
         return filiereRepository.findByTitreContainingIgnoreCase(query)
                 .stream()
                 .map(filiereMapper::toResponse)
+                .limit(MAX_RESULTS)
                 .toList();
     }
 
@@ -65,6 +71,7 @@ public class SearchService {
         return moduleRepository.findByTitreContainingIgnoreCaseOrDescriptionContainingIgnoreCase(query, query)
                 .stream()
                 .map(moduleMapper::toResponse)
+                .limit(MAX_RESULTS)
                 .toList();
     }
 
@@ -73,6 +80,7 @@ public class SearchService {
                         query, query, query)
                 .stream()
                 .map(enseignantMapper::toResponse)
+                .limit(MAX_RESULTS)
                 .toList();
     }
 
@@ -82,8 +90,10 @@ public class SearchService {
             return accreditationRepository.findByDateDebutBetween(date, date)
                     .stream()
                     .map(accreditationMapper::toResponse)
+                    .limit(MAX_RESULTS)
                     .toList();
         } catch (Exception e) {
+            log.debug("Accreditation search by date failed for query '{}': {}", query, e.getMessage());
             return List.of();
         }
     }

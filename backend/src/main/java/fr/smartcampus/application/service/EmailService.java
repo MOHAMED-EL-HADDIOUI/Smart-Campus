@@ -4,6 +4,7 @@ import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -15,11 +16,17 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class EmailService {
 
+    private static final int MAX_RETRIES = 3;
+    private static final long RETRY_DELAY_MS = 1000;
+
     private final JavaMailSender mailSender;
+
+    @Value("${app.email.max-retries:3}")
+    private int maxRetries;
 
     @Async
     public void sendEmail(String to, String subject, String body) {
-        try {
+        retryIfNeeded(() -> {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom("noreply@smartcampus.com");
             message.setTo(to);
@@ -27,25 +34,26 @@ public class EmailService {
             message.setText(body);
             mailSender.send(message);
             log.info("Email sent to {} with subject: {}", to, subject);
-        } catch (Exception e) {
-            log.error("Failed to send email to {}: {}", to, e.getMessage(), e);
-        }
+        }, to, subject);
     }
 
     @Async
     public void sendHtmlEmail(String to, String subject, String htmlBody) {
-        try {
-            MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom("noreply@smartcampus.com");
-            helper.setTo(to);
-            helper.setSubject(subject);
-            helper.setText(htmlBody, true);
-            mailSender.send(message);
-            log.info("HTML email sent to {} with subject: {}", to, subject);
-        } catch (MessagingException e) {
-            log.error("Failed to send HTML email to {}: {}", to, e.getMessage(), e);
-        }
+        retryIfNeeded(() -> {
+            try {
+                MimeMessage message = mailSender.createMimeMessage();
+                MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+                helper.setFrom("noreply@smartcampus.com");
+                helper.setTo(to);
+                helper.setSubject(subject);
+                helper.setText(htmlBody, true);
+                mailSender.send(message);
+                log.info("HTML email sent to {} with subject: {}", to, subject);
+            } catch (MessagingException e) {
+                log.error("Failed to send email to {}: {}", to, e.getMessage());
+                throw new RuntimeException("Failed to send email", e);
+            }
+        }, to, subject);
     }
 
     @Async
@@ -82,5 +90,27 @@ public class EmailService {
                 </div>
                 """.formatted(username);
         sendHtmlEmail(to, subject, htmlBody);
+    }
+
+    private void retryIfNeeded(Runnable emailTask, String to, String subject) {
+        Exception lastException = null;
+        for (int attempt = 1; attempt <= maxRetries; attempt++) {
+            try {
+                emailTask.run();
+                return;
+            } catch (Exception e) {
+                lastException = e;
+                log.warn("Failed to send email to {} (attempt {}/{}): {}", to, attempt, maxRetries, e.getMessage());
+                if (attempt < maxRetries) {
+                    try {
+                        Thread.sleep(RETRY_DELAY_MS);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                }
+            }
+        }
+        log.error("Failed to send email to {} after {} attempts: {}", to, maxRetries, lastException != null ? lastException.getMessage() : "unknown");
     }
 }

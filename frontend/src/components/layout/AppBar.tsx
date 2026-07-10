@@ -25,6 +25,7 @@ import {
 } from '@mui/icons-material';
 import { useAuth } from '../../contexts/AuthContext';
 import { useThemeMode } from '../../contexts/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 
 interface AppBarProps {
   DRAWER_WIDTH: number;
@@ -34,6 +35,7 @@ interface AppBarProps {
 export default function AppBar({ DRAWER_WIDTH, onMenuClick }: AppBarProps) {
   const { user, logout } = useAuth();
   const { mode, toggleTheme } = useThemeMode();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
 
@@ -80,7 +82,7 @@ export default function AppBar({ DRAWER_WIDTH, onMenuClick }: AppBarProps) {
           </IconButton>
         </Tooltip>
 
-        <Tooltip title="Notifications">
+        <Tooltip title={t.common.notifications || 'Notifications'}>
           <IconButton color="inherit">
             <Badge badgeContent={3} color="error">
               <NotificationsIcon />
@@ -88,7 +90,7 @@ export default function AppBar({ DRAWER_WIDTH, onMenuClick }: AppBarProps) {
           </IconButton>
         </Tooltip>
 
-        <Tooltip title="Account">
+        <Tooltip title={t.nav.profile || 'Account'}>
           <IconButton onClick={handleMenuOpen} sx={{ ml: 1 }}>
             <Avatar
               sx={{ width: 36, height: 36, bgcolor: 'primary.main' }}
@@ -123,7 +125,7 @@ export default function AppBar({ DRAWER_WIDTH, onMenuClick }: AppBarProps) {
             <ListItemIcon>
               <PersonIcon fontSize="small" />
             </ListItemIcon>
-            Profile
+            {t.nav.profile || 'Profile'}
           </MenuItem>
           <MenuItem
             onClick={() => {
@@ -134,14 +136,14 @@ export default function AppBar({ DRAWER_WIDTH, onMenuClick }: AppBarProps) {
             <ListItemIcon>
               <SettingsIcon fontSize="small" />
             </ListItemIcon>
-            Settings
+            {t.nav.settings || 'Settings'}
           </MenuItem>
           <Divider />
           <MenuItem onClick={handleLogout}>
             <ListItemIcon>
               <LogoutIcon fontSize="small" />
             </ListItemIcon>
-            Logout
+            {t.auth.signOut || 'Logout'}
           </MenuItem>
         </Menu>
       </Toolbar>

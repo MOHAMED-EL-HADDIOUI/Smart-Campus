@@ -2,6 +2,9 @@ package fr.smartcampus.domain.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
+import java.time.LocalDateTime;
+import lombok.*;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.Where;
 import java.time.LocalDateTime;
@@ -9,9 +12,14 @@ import java.time.LocalDateTime;
 @MappedSuperclass
 @Getter @Setter
 @NoArgsConstructor @AllArgsConstructor
-@SQLDelete(sql = "UPDATE base_entity SET deleted = true WHERE id = ?")
+@SuperBuilder
+@SQLDelete(sql = "UPDATE {h-table} SET deleted = true WHERE id = ?")
 @Where(clause = "deleted = false")
 public abstract class BaseEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
@@ -23,7 +31,8 @@ public abstract class BaseEntity {
     private boolean deleted = false;
 
     @Version
-    private Long version;
+    @Column(name = "version")
+    private Long optimisticLockVersion;
 
     @PrePersist
     protected void onCreate() {

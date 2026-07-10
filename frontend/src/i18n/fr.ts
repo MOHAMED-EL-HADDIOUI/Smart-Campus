@@ -1,0 +1,120 @@
+import type { Translations } from './en';
+
+const fr: Translations = {
+  app: {
+    name: 'SmartCampus',
+    subtitle: 'Système de Gestion Académique',
+  },
+  nav: {
+    dashboard: 'Tableau de Bord',
+    departments: 'Départements',
+    programs: 'Filières',
+    accreditations: 'Accréditations',
+    modules: 'Modules',
+    elements: 'Éléments',
+    activities: 'Activités',
+    teachers: 'Enseignants',
+    academicYears: 'Années Universitaires',
+    periods: 'Périodes',
+    assignments: 'Affectations',
+    meetings: 'Réunions',
+    calendar: 'Calendrier',
+    settings: 'Paramètres',
+    profile: 'Profil',
+  },
+  common: {
+    save: 'Enregistrer',
+    cancel: 'Annuler',
+    delete: 'Supprimer',
+    edit: 'Modifier',
+    create: 'Créer',
+    search: 'Rechercher',
+    loading: 'Chargement...',
+    confirm: 'Confirmer',
+    retry: 'Réessayer',
+    back: 'Retour',
+    backToDashboard: 'Retour au Tableau de Bord',
+    noResults: 'Aucun résultat trouvé',
+    notifications: 'Notifications',
+  },
+  auth: {
+    signIn: 'Connexion',
+    signOut: 'Déconnexion',
+    signUp: "S'inscrire",
+    username: "Nom d'utilisateur",
+    password: 'Mot de passe',
+    loginSuccess: 'Connexion réussie',
+    loginFailed: 'Échec de la connexion',
+    logoutSuccess: 'Déconnexion réussie',
+    registerSuccess: 'Inscription réussie. Connectez-vous.',
+    forgotPassword: 'Mot de passe oublié ?',
+    noAccount: "Vous n'avez pas de compte ?",
+    hasAccount: 'Vous avez déjà un compte ?',
+  },
+  department: {
+    title: 'Départements',
+    subtitle: 'Gestion des départements académiques',
+    add: 'Ajouter un département',
+    deleteConfirm: 'Êtes-vous sûr de vouloir supprimer ce département ?',
+    deleted: 'Département supprimé avec succès',
+    deleteFailed: 'Échec de la suppression',
+  },
+  teacher: {
+    title: 'Enseignants',
+    subtitle: 'Gestion du corps professoral',
+    add: 'Ajouter un enseignant',
+  },
+  module: {
+    title: 'Modules',
+    subtitle: 'Gestion des modules de cours',
+    add: 'Ajouter un module',
+  },
+  error: {
+    notFound: 'Page Non Trouvée',
+    notFoundMessage: "La page que vous cherchez n'existe pas ou a été déplacée.",
+    generic: 'Une erreur est survenue',
+    networkError: 'Erreur réseau. Vérifiez votre connexion.',
+  },
+  dashboard: {
+    welcome: 'Bon retour ! Voici un aperçu de votre campus.',
+    monthlyTrends: 'Tendances Mensuelles',
+    departmentDistribution: 'Répartition des Départements',
+    activitiesByMonth: 'Activités par Mois',
+    recentActivities: 'Activités Récentes',
+    upcomingActivities: 'Activités à Venir',
+  },
+  activity: {
+    title: 'Activités',
+    add: 'Ajouter une activité',
+  },
+  program: {
+    title: 'Filières',
+    add: 'Ajouter une filière',
+  },
+  accreditation: {
+    title: 'Accréditations',
+    add: 'Ajouter une accréditation',
+  },
+  element: {
+    title: 'Éléments',
+    add: 'Ajouter un élément',
+  },
+  academicYear: {
+    title: 'Années Universitaires',
+    add: 'Ajouter une année',
+  },
+  period: {
+    title: 'Périodes',
+    add: 'Ajouter une période',
+  },
+  assignment: {
+    title: 'Affectations',
+    add: 'Ajouter une affectation',
+  },
+  meeting: {
+    title: 'Réunions',
+    add: 'Ajouter une réunion',
+  },
+};
+
+export default fr;

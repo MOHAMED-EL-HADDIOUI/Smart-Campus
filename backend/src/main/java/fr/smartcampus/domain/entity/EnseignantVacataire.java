@@ -2,6 +2,7 @@ package fr.smartcampus.domain.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.BatchSize;
 
 import java.util.ArrayList;
@@ -12,7 +13,7 @@ import java.util.List;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
+@SuperBuilder
 public class EnseignantVacataire extends Enseignant {
 
     @Column(name = "code_cin", nullable = false, unique = true)

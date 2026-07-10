@@ -1,7 +1,8 @@
-﻿package fr.smartcampus.domain.entity;
+package fr.smartcampus.domain.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.Where;
@@ -20,12 +21,8 @@ import java.util.List;
 @AllArgsConstructor
 @SQLDelete(sql = "UPDATE enseignant SET deleted = true WHERE id = ?")
 @Where(clause = "deleted = false")
-@Builder
+@SuperBuilder
 public class Enseignant extends BaseEntity {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
 
     @Column(nullable = false)
     private String nom;

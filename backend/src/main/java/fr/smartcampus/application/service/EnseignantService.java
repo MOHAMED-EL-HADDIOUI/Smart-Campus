@@ -66,15 +66,15 @@ public class EnseignantService {
     @Transactional(readOnly = true)
     @Cacheable(value = "enseignants", key = "'perm_' + #pageable.pageNumber + '_' + #pageable.pageSize")
     public PaginatedResponse<Enseignant> getPermanents(Pageable pageable) {
-        Page<Enseignant> page = enseignantPermanentRepository.findAll(pageable);
-        return toPaginatedResponse(page);
+        Page<EnseignantPermanent> page = enseignantPermanentRepository.findAll(pageable);
+        return toPaginatedResponse(page.map(e -> (Enseignant) e));
     }
 
     @Transactional(readOnly = true)
     @Cacheable(value = "enseignants", key = "'vac_' + #pageable.pageNumber + '_' + #pageable.pageSize")
     public PaginatedResponse<Enseignant> getVacataires(Pageable pageable) {
-        Page<Enseignant> page = enseignantVacataireRepository.findAll(pageable);
-        return toPaginatedResponse(page);
+        Page<EnseignantVacataire> page = enseignantVacataireRepository.findAll(pageable);
+        return toPaginatedResponse(page.map(e -> (Enseignant) e));
     }
 
     @Transactional(readOnly = true)

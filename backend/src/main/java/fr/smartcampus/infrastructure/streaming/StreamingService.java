@@ -38,14 +38,14 @@ public class StreamingService {
 
     public List<Map<String, Object>> consumeEvents(String topic, int maxEvents) {
         List<Map<String, Object>> events = topicBuffers.getOrDefault(topic, new CopyOnWriteArrayList<>());
-        int offset = consumerOffsets.getOrDefault(topic, 0).intValue();
-        int end = Math.min(offset + maxEvents, events.size());
+        long offset = consumerOffsets.getOrDefault(topic, 0L);
+        long end = Math.min(offset + maxEvents, events.size());
 
         if (offset >= events.size()) {
             return List.of();
         }
 
-        List<Map<String, Object>> consumed = events.subList(offset, end);
+        List<Map<String, Object>> consumed = events.subList((int) offset, (int) end);
         consumerOffsets.put(topic, (long) end);
         log.info("Consumed {} events from topic '{}' starting at offset {}", consumed.size(), topic, offset);
         return consumed;

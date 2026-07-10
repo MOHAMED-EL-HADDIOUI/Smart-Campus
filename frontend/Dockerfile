@@ -9,6 +9,10 @@ FROM nginx:alpine
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-# Nginx Alpine runs as root by default for port 80
-# For production, consider using a non-root user with custom port
+# Switch to non-root user for security
+RUN touch /var/run/nginx.pid && \
+    chown -R nginx:nginx /usr/share/nginx/html /var/cache/nginx /var/run/nginx.pid /var/log/nginx
+
+USER nginx
+
 EXPOSE 80

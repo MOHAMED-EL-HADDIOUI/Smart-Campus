@@ -58,13 +58,13 @@ export default function AssignmentsPage() {
       field: 'dateDebut',
       headerName: 'Date Debut',
       width: 130,
-      valueFormatter: (value: string) => value ? format(new Date(value), 'dd/MM/yyyy') : '',
+      valueFormatter: (params) => params.value ? format(new Date(params.value), 'dd/MM/yyyy') : '',
     },
     {
       field: 'dateFin',
       headerName: 'Date Fin',
       width: 130,
-      valueFormatter: (value: string) => value ? format(new Date(value), 'dd/MM/yyyy') : '',
+      valueFormatter: (params) => params.value ? format(new Date(params.value), 'dd/MM/yyyy') : '',
     },
     { field: 'activitePedagogiqueId', headerName: 'Activite ID', width: 150 },
     { field: 'enseignantId', headerName: 'Enseignant ID', width: 150 },
@@ -83,7 +83,7 @@ export default function AssignmentsPage() {
       />
 
       <DataTable
-        rows={data?.content || []}
+        rows={(data?.content as unknown) as Record<string, unknown>[]}
         columns={columns}
         isLoading={isLoading}
         totalRows={data?.totalElements || 0}

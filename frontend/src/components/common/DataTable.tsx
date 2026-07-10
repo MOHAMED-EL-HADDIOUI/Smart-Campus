@@ -5,7 +5,6 @@ import {
   InputAdornment,
   IconButton,
   Tooltip,
-  Typography,
   Chip,
 } from '@mui/material';
 import { DataGrid, type GridColDef, type GridPaginationModel } from '@mui/x-data-grid';
@@ -16,6 +15,7 @@ import {
   Delete as DeleteIcon,
   Visibility as ViewIcon,
 } from '@mui/icons-material';
+import { useI18n } from '../../i18n/I18nContext';
 
 interface ActionButton {
   icon: React.ReactNode;
@@ -50,7 +50,7 @@ export default function DataTable({
   totalRows = 0,
   page = 0,
   pageSize = 10,
-  searchPlaceholder = 'Search...',
+  searchPlaceholder: searchPlaceholderProp,
   onSearch,
   onPageChange,
   onPageSizeChange,
@@ -61,7 +61,9 @@ export default function DataTable({
   enableSearch = true,
   searchValue: externalSearchValue,
 }: DataTableProps) {
+  const { t } = useI18n();
   const [internalSearch, setInternalSearch] = useState('');
+  const searchPlaceholder = searchPlaceholderProp ?? (t.common.search || 'Search...');
   const searchValue = externalSearchValue !== undefined ? externalSearchValue : internalSearch;
 
   const allColumns: GridColDef[] = [
@@ -83,14 +85,14 @@ export default function DataTable({
               </Tooltip>
             )}
             {onEdit && (
-              <Tooltip title="Edit">
+              <Tooltip title={t.common.edit || 'Edit'}>
                 <IconButton size="small" color="primary" onClick={() => onEdit(params.row.id as string | number)}>
                   <EditIcon fontSize="small" />
                 </IconButton>
               </Tooltip>
             )}
             {onDelete && (
-              <Tooltip title="Delete">
+              <Tooltip title={t.common.delete || 'Delete'}>
                 <IconButton size="small" color="error" onClick={() => onDelete(params.row.id as string | number)}>
                   <DeleteIcon fontSize="small" />
                 </IconButton>

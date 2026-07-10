@@ -49,7 +49,7 @@ export default function MeetingsPage() {
       field: 'dateReunion',
       headerName: 'Date Reunion',
       width: 130,
-      valueFormatter: (value: string) => value ? format(new Date(value), 'dd/MM/yyyy') : '',
+      valueFormatter: (params) => params.value ? format(new Date(params.value), 'dd/MM/yyyy') : '',
     },
     { field: 'lieu', headerName: 'Lieu', flex: 1, minWidth: 150 },
     { field: 'anneeUniversitaireId', headerName: 'Annee Universitaire ID', width: 200 },
@@ -68,7 +68,7 @@ export default function MeetingsPage() {
       />
 
       <DataTable
-        rows={data?.content || []}
+        rows={(data?.content as unknown) as Record<string, unknown>[]}
         columns={columns}
         isLoading={isLoading}
         totalRows={data?.totalElements || 0}

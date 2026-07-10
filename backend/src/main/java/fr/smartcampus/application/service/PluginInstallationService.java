@@ -79,7 +79,7 @@ public class PluginInstallationService {
     public PluginInstallation getByPluginIdAndTenantId(Long pluginId, Long tenantId) {
         return pluginInstallationRepository.findByPluginIdAndTenantId(pluginId, tenantId)
                 .orElseThrow(() -> new ResourceNotFoundException("PluginInstallation",
-                        "pluginId=" + pluginId + ", tenantId=" + tenantId));
+                        "pluginId", pluginId + "_" + tenantId));
     }
 
     @Transactional(readOnly = true)

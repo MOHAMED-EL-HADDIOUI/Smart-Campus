@@ -1,6 +1,7 @@
 package fr.smartcampus.application.service;
 
 import fr.smartcampus.infrastructure.persistence.repository.*;
+import fr.smartcampus.shared.enums.StudentStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -24,8 +25,8 @@ public class AnalyticsService {
     public Map<String, Object> getEnrollmentAnalytics() {
         Map<String, Object> analytics = new HashMap<>();
         analytics.put("totalStudents", studentRepository.count());
-        analytics.put("activeStudents", studentRepository.countByStatus("ACTIVE"));
-        analytics.put("graduatedStudents", studentRepository.countByStatus("GRADUATED"));
+        analytics.put("activeStudents", studentRepository.countByStatus(StudentStatus.ACTIVE));
+        analytics.put("graduatedStudents", studentRepository.countByStatus(StudentStatus.GRADUATED));
         analytics.put("totalPrograms", filiereRepository.count());
         return analytics;
     }
@@ -33,7 +34,7 @@ public class AnalyticsService {
     public Map<String, Object> getGraduationAnalytics() {
         Map<String, Object> analytics = new HashMap<>();
         long total = studentRepository.count();
-        long graduated = studentRepository.countByStatus("GRADUATED");
+        long graduated = studentRepository.countByStatus(StudentStatus.GRADUATED);
         analytics.put("graduationRate", total > 0 ? (double) graduated / total * 100 : 0);
         analytics.put("totalGraduated", graduated);
         return analytics;

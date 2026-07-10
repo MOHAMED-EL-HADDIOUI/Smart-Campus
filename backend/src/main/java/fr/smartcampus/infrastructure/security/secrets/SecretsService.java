@@ -54,7 +54,9 @@ public class SecretsService {
 
         SecretMetadata metadata = secretMetadata.get(secretName);
         if (metadata != null) {
-            metadata.setLastRotatedAt(LocalDateTime.now());
+            secretMetadata.put(secretName, new SecretMetadata(
+                    metadata.name(), metadata.createdAt(), LocalDateTime.now(), metadata.provider()
+            ));
         }
 
         setSecret(secretName, newValue);

@@ -123,14 +123,16 @@ public class BulkService {
     }
 
     private Class<?> resolveEntityClass(String entityName) {
-        return switch (entityName.toLowerCase()) {
-            case "departement" -> Class.forName("fr.smartcampus.domain.entity.Departement");
-            case "filiere" -> Class.forName("fr.smartcampus.domain.entity.Filiere");
-            case "diplome" -> Class.forName("fr.smartcampus.domain.entity.Diplome");
-            case "etape" -> Class.forName("fr.smartcampus.domain.entity.Etape");
-            case "module" -> Class.forName("fr.smartcampus.domain.entity.Module");
-            case "user" -> Class.forName("fr.smartcampus.domain.entity.User");
-            default -> throw new IllegalArgumentException("Unsupported entity type: " + entityName);
+        try {
+            return switch (entityName.toLowerCase()) {
+                case "departement" -> Class.forName("fr.smartcampus.domain.entity.Departement");
+                case "filiere" -> Class.forName("fr.smartcampus.domain.entity.Filiere");
+                case "diplome" -> Class.forName("fr.smartcampus.domain.entity.Diplome");
+                case "etape" -> Class.forName("fr.smartcampus.domain.entity.Etape");
+                case "module" -> Class.forName("fr.smartcampus.domain.entity.Module");
+                case "user" -> Class.forName("fr.smartcampus.domain.entity.User");
+                default -> throw new IllegalArgumentException("Unsupported entity type: " + entityName);
+            };
         } catch (ClassNotFoundException e) {
             throw new IllegalArgumentException("Entity class not found for: " + entityName, e);
         }

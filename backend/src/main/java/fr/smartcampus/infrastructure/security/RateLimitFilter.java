@@ -1,52 +1,59 @@
 package fr.smartcampus.infrastructure.security;
 
-import fr.smartcampus.domain.entity.RateLimitRequest;
-import fr.smartcampus.infrastructure.persistence.repository.RateLimitRequestRepository;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.Optional;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @Component
-@RequiredArgsConstructor
+@Slf4j
 public class RateLimitFilter extends OncePerRequestFilter {
 
     private static final int LOGIN_MAX_REQUESTS = 5;
     private static final int REGISTER_MAX_REQUESTS = 3;
-    private static final long RATE_LIMIT_WINDOW_MS = 60_000; // 1 minute
-    private static final long CLEANUP_INTERVAL_MS = 300_000; // 5 minutes
+    private static final long RATE_LIMIT_WINDOW_MINUTES = 1;
 
-    private final RateLimitRequestRepository rateLimitRepository;
+    private final Cache<String, AtomicInteger> loginCache;
+    private final Cache<String, AtomicInteger> registerCache;
 
-    private volatile long lastCleanupTime = 0;
+    public RateLimitFilter() {
+        this.loginCache = Caffeine.newBuilder()
+                .expireAfterWrite(RATE_LIMIT_WINDOW_MINUTES, TimeUnit.MINUTES)
+                .maximumSize(10000)
+                .build();
+
+        this.registerCache = Caffeine.newBuilder()
+                .expireAfterWrite(RATE_LIMIT_WINDOW_MINUTES, TimeUnit.MINUTES)
+                .maximumSize(5000)
+                .build();
+    }
 
     @Override
-    @Transactional
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
 
         String clientIp = getClientIp(request);
         String requestUri = request.getRequestURI();
 
-        cleanupExpiredEntries();
-
         if (requestUri.endsWith("/v1/auth/login")) {
-            if (!isAllowed(clientIp, LOGIN_MAX_REQUESTS)) {
+            if (!isAllowed(clientIp, LOGIN_MAX_REQUESTS, loginCache)) {
                 response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
                 response.setContentType("application/json");
                 response.getWriter().write("{\"error\":\"Too many login attempts. Please try again later.\"}");
                 return;
             }
         } else if (requestUri.endsWith("/v1/auth/register")) {
-            if (!isAllowed(clientIp + ":register", REGISTER_MAX_REQUESTS)) {
+            if (!isAllowed(clientIp + ":register", REGISTER_MAX_REQUESTS, registerCache)) {
                 response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
                 response.setContentType("application/json");
                 response.getWriter().write("{\"error\":\"Too many registration attempts. Please try again later.\"}");
@@ -57,39 +64,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    private boolean isAllowed(String key, int maxRequests) {
-        long now = System.currentTimeMillis();
-        long windowStart = now - (now % RATE_LIMIT_WINDOW_MS);
-
-        Optional<RateLimitRequest> existing = rateLimitRepository.findByClientKeyAndWindowStart(key, windowStart);
-
-        if (existing.isEmpty()) {
-            rateLimitRepository.save(RateLimitRequest.builder()
-                    .clientKey(key)
-                    .windowStart(windowStart)
-                    .requestCount(1)
-                    .createdAt(now)
-                    .expiresAt(windowStart + RATE_LIMIT_WINDOW_MS)
-                    .build());
-            return true;
-        }
-
-        RateLimitRequest entry = existing.get();
-        if (entry.getRequestCount() >= maxRequests) {
-            return false;
-        }
-
-        entry.setRequestCount(entry.getRequestCount() + 1);
-        rateLimitRepository.save(entry);
-        return true;
-    }
-
-    private void cleanupExpiredEntries() {
-        long now = System.currentTimeMillis();
-        if (now - lastCleanupTime > CLEANUP_INTERVAL_MS) {
-            lastCleanupTime = now;
-            rateLimitRepository.deleteExpired(now);
-        }
+    private boolean isAllowed(String key, int maxRequests, Cache<String, AtomicInteger> cache) {
+        AtomicInteger counter = cache.get(key, k -> new AtomicInteger(0));
+        int current = counter.incrementAndGet();
+        return current <= maxRequests;
     }
 
     private String getClientIp(HttpServletRequest request) {

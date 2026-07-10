@@ -6,6 +6,7 @@ import fr.smartcampus.domain.entity.Student;
 import fr.smartcampus.shared.dto.PaginatedResponse;
 import fr.smartcampus.shared.dto.request.StudentRequest;
 import fr.smartcampus.shared.dto.response.StudentResponse;
+import fr.smartcampus.shared.enums.Gender;
 import fr.smartcampus.shared.enums.StudentStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -144,7 +145,7 @@ public class StudentController extends BaseApiController {
                 .lastName(request.getLastName())
                 .email(request.getEmail())
                 .dateOfBirth(request.getDateOfBirth())
-                .gender(request.getGender())
+                .gender(convertToGender(request.getGender()))
                 .nationality(request.getNationality())
                 .phone(request.getPhone())
                 .address(request.getAddress())
@@ -174,7 +175,7 @@ public class StudentController extends BaseApiController {
                 .lastName(request.getLastName())
                 .email(request.getEmail())
                 .dateOfBirth(request.getDateOfBirth())
-                .gender(request.getGender())
+                .gender(convertToGender(request.getGender()))
                 .nationality(request.getNationality())
                 .phone(request.getPhone())
                 .address(request.getAddress())
@@ -272,5 +273,14 @@ public class StudentController extends BaseApiController {
                 .createdAt(s.getCreatedAt())
                 .updatedAt(s.getUpdatedAt())
                 .build();
+    }
+
+    private Gender convertToGender(String gender) {
+        if (gender == null) return null;
+        try {
+            return Gender.valueOf(gender.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return Gender.OTHER; // Default to OTHER if invalid
+        }
     }
 }

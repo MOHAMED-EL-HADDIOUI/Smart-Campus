@@ -17,6 +17,7 @@ import {
 } from '@mui/material';
 import { Visibility, VisibilityOff, School as SchoolIcon } from '@mui/icons-material';
 import { useAuth } from '../../contexts/AuthContext';
+import { useI18n } from '../../i18n/I18nContext';
 
 const loginSchema = z.object({
   username: z.string().min(3, 'Username must be at least 3 characters'),
@@ -27,6 +28,7 @@ type LoginFormData = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
   const { login } = useAuth();
+  const { t } = useI18n();
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -72,24 +74,24 @@ export default function LoginPage() {
         <CardContent sx={{ p: 4 }}>
           <Box sx={{ textAlign: 'center', mb: 4 }}>
             <SchoolIcon sx={{ fontSize: 48, color: 'primary.main', mb: 1 }} />
-            <Typography variant="h4" fontWeight="bold">
+            <Typography variant="h4" fontWeight="bold" id="login-form-title">
               SmartCampus
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-              Academic Management System
+              {t.app.subtitle}
             </Typography>
           </Box>
 
           {error && (
-            <Alert severity="error" sx={{ mb: 2 }}>
+            <Alert severity="error" sx={{ mb: 2 }} role="alert">
               {error}
             </Alert>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)}>
+          <form onSubmit={handleSubmit(onSubmit)} aria-labelledby="login-form-title">
             <TextField
               {...register('username')}
-              label="Nom d'utilisateur"
+              label={t.auth.username}
               fullWidth
               margin="normal"
               error={!!errors.username}
@@ -100,7 +102,7 @@ export default function LoginPage() {
 
             <TextField
               {...register('password')}
-              label="Password"
+              label={t.auth.password}
               type={showPassword ? 'text' : 'password'}
               fullWidth
               margin="normal"
@@ -128,15 +130,16 @@ export default function LoginPage() {
               size="large"
               disabled={isLoading}
               sx={{ mt: 3, mb: 2, py: 1.5 }}
+              aria-busy={isLoading}
             >
-              {isLoading ? 'Signing in...' : 'Sign In'}
+              {isLoading ? t.common.loading : t.auth.signIn}
             </Button>
           </form>
 
           <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
-            Don't have an account?{' '}
+            {t.auth.noAccount}{' '}
             <Link component={RouterLink} to="/register" underline="hover">
-              Sign up
+              {t.auth.signUp}
             </Link>
           </Typography>
         </CardContent>

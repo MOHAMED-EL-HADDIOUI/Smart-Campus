@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import type { GridColDef } from '@mui/x-data-grid';
-import { programsApi, departmentsApi } from '../../api/endpoints';
+import { departmentsApi } from '../../api/endpoints';
 import { buildCrudApiFactory } from '../../api/crudFactory';
 import CrudListPage from '../../components/common/CrudListPage';
 import ProgramForm from './ProgramForm';
 import type { Program } from '../../types';
 import { format } from 'date-fns';
 
-const programsCrudApi = buildCrudApiFactory<Program, { titre: string; departementId: number }>('/filieres');
+const programsCrudApi = buildCrudApiFactory<Program, unknown>('/filieres');
 
 const columns: GridColDef[] = [
   { field: 'id', headerName: 'ID', width: 80 },
@@ -17,7 +17,7 @@ const columns: GridColDef[] = [
     field: 'createdAt',
     headerName: 'Cr\u00e9\u00e9 le',
     width: 150,
-    valueFormatter: (value: string) => value ? format(new Date(value), 'dd/MM/yyyy') : '',
+    valueFormatter: (params) => params.value ? format(new Date(params.value), 'dd/MM/yyyy') : '',
   },
 ];
 

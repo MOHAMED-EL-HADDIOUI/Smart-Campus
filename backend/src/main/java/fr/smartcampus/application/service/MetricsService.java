@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import javax.sql.DataSource;
 import java.lang.management.ManagementFactory;
 import java.lang.management.MemoryMXBean;
+import java.lang.management.OperatingSystemMXBean;
 import java.lang.management.RuntimeMXBean;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -91,6 +92,7 @@ public class MetricsService {
 
         MemoryMXBean memoryBean = ManagementFactory.getMemoryMXBean();
         RuntimeMXBean runtimeBean = ManagementFactory.getRuntimeMXBean();
+        OperatingSystemMXBean osBean = ManagementFactory.getOperatingSystemMXBean();
 
         long heapUsed = memoryBean.getHeapMemoryUsage().getUsed() / (1024 * 1024);
         long heapMax = memoryBean.getHeapMemoryUsage().getMax() / (1024 * 1024);
@@ -105,7 +107,7 @@ public class MetricsService {
         ));
         health.put("runtime", Map.of(
                 "uptimeMs", runtimeBean.getUptime(),
-                "availableProcessors", runtimeBean.availableProcessors()
+                "availableProcessors", osBean.getAvailableProcessors()
         ));
         health.put("metrics", Map.of(
                 "requestCount", getRequestCount(),

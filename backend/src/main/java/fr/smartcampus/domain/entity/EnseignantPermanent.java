@@ -3,6 +3,7 @@ package fr.smartcampus.domain.entity;
 import fr.smartcampus.shared.enums.GradeEnum;
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.BatchSize;
 
 import java.util.ArrayList;
@@ -13,7 +14,7 @@ import java.util.List;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
+@SuperBuilder
 public class EnseignantPermanent extends Enseignant {
 
     @Enumerated(EnumType.STRING)

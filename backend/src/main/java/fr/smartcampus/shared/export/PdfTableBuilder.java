@@ -1,9 +1,10 @@
 package fr.smartcampus.shared.export;
 
+import com.itextpdf.io.font.constants.StandardFonts;
 import com.itextpdf.kernel.colors.ColorConstants;
 import com.itextpdf.kernel.colors.DeviceGray;
+import com.itextpdf.kernel.font.PdfFont;
 import com.itextpdf.kernel.font.PdfFontFactory;
-import com.itextpdf.kernel.font.PdfFontFactory.CreateFontStatus;
 import com.itextpdf.kernel.geom.PageSize;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfWriter;
@@ -35,7 +36,7 @@ public class PdfTableBuilder {
         document.setMargins(20, 20, 20, 20);
 
         try {
-            var font = PdfFontFactory.createFont();
+            PdfFont font = PdfFontFactory.createFont(com.itextpdf.io.font.constants.StandardFonts.HELVETICA);
 
             document.add(new Paragraph(title)
                     .setFont(font)

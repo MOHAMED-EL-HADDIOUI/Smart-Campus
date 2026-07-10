@@ -1,33 +1,35 @@
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { Breadcrumbs as MuiBreadcrumbs, Link, Typography } from '@mui/material';
-
-const routeNameMap: Record<string, string> = {
-  departments: 'Departments',
-  programs: 'Programs',
-  accreditations: 'Accreditations',
-  modules: 'Modules',
-  elements: 'Elements',
-  activities: 'Activities',
-  teachers: 'Teachers',
-  'academic-years': 'Academic Years',
-  periods: 'Periods',
-  assignments: 'Assignments',
-  meetings: 'Meetings',
-  calendar: 'Calendar',
-  settings: 'Settings',
-  profile: 'Profile',
-};
+import { useI18n } from '../../i18n/I18nContext';
 
 export default function Breadcrumbs() {
   const location = useLocation();
+  const { t } = useI18n();
   const pathnames = location.pathname.split('/').filter((x) => x);
 
   if (pathnames.length === 0) return null;
 
+  const routeNameMap: Record<string, string> = {
+    departments: t.nav.departments,
+    programs: t.nav.programs,
+    accreditations: t.nav.accreditations,
+    modules: t.nav.modules,
+    elements: t.nav.elements,
+    activities: t.nav.activities,
+    teachers: t.nav.teachers,
+    'academic-years': t.nav.academicYears,
+    periods: t.nav.periods,
+    assignments: t.nav.assignments,
+    meetings: t.nav.meetings,
+    calendar: t.nav.calendar,
+    settings: t.nav.settings,
+    profile: t.nav.profile,
+  };
+
   return (
     <MuiBreadcrumbs sx={{ mb: 2 }}>
       <Link component={RouterLink} to="/" underline="hover" color="inherit">
-        Home
+        {t.nav.dashboard}
       </Link>
       {pathnames.map((name, index) => {
         const routeTo = `/${pathnames.slice(0, index + 1).join('/')}`;

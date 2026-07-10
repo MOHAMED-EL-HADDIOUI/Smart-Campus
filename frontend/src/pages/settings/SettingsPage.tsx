@@ -4,7 +4,6 @@ import {
   CardContent,
   Typography,
   Switch,
-  FormControlLabel,
   Divider,
   List,
   ListItem,

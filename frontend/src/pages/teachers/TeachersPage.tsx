@@ -9,7 +9,6 @@ import PageHeader from '../../components/common/PageHeader';
 import DataTable from '../../components/common/DataTable';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import TeacherForm from './TeacherForm';
-import { format } from 'date-fns';
 
 export default function TeachersPage() {
   const queryClient = useQueryClient();
@@ -63,7 +62,7 @@ export default function TeachersPage() {
       />
 
       <DataTable
-        rows={data?.content || []}
+        rows={(data?.content as unknown) as Record<string, unknown>[]}
         columns={columns}
         isLoading={isLoading}
         totalRows={data?.totalElements || 0}

@@ -22,7 +22,7 @@ import {
   MeetingRoom as MeetingIcon,
 } from '@mui/icons-material';
 import { useQuery } from '@tanstack/react-query';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isSameMonth, isSameDay, addMonths, subMonths } from 'date-fns';
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isSameDay, addMonths, subMonths } from 'date-fns';
 import { meetingsApi, activitiesApi } from '../../api/endpoints';
 import type { Meeting, Activity } from '../../types';
 import PageHeader from '../../components/common/PageHeader';

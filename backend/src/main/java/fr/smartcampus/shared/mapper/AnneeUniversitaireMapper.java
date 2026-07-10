@@ -17,7 +17,7 @@ public interface AnneeUniversitaireMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "periodeEnseignements", ignore = true)
     @Mapping(target = "reunionAnnuelles", ignore = true)
-    @Mapping(target = "coordinations", ignore = true)
+    @Mapping(target = "affectationEnseignements", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     void updateEntityFromRequest(AnneeUniversitaireRequest request, @MappingTarget AnneeUniversitaire anneeUniversitaire);

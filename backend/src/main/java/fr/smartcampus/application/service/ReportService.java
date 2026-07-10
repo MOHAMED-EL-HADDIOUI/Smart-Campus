@@ -1,6 +1,14 @@
 package fr.smartcampus.application.service;
 
-import fr.smartcampus.domain.entity.*;
+import fr.smartcampus.domain.entity.AffectationDept;
+import fr.smartcampus.domain.entity.AffectationEnseignement;
+import fr.smartcampus.domain.entity.AnneeUniversitaire;
+import fr.smartcampus.domain.entity.ActivitePedagogique;
+import fr.smartcampus.domain.entity.Coordination;
+import fr.smartcampus.domain.entity.Departement;
+import fr.smartcampus.domain.entity.ElementDeModule;
+import fr.smartcampus.domain.entity.Enseignant;
+import fr.smartcampus.domain.entity.Module;
 import fr.smartcampus.infrastructure.persistence.repository.*;
 import fr.smartcampus.shared.export.PdfTableBuilder;
 import fr.smartcampus.shared.exception.ResourceNotFoundException;

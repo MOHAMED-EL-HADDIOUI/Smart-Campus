@@ -1,4 +1,4 @@
-﻿package fr.smartcampus.domain.entity;
+package fr.smartcampus.domain.entity;
 
 import fr.smartcampus.shared.enums.AttendanceStatus;
 import jakarta.persistence.*;

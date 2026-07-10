@@ -1,4 +1,4 @@
-﻿package fr.smartcampus.domain.entity;
+package fr.smartcampus.domain.entity;
 
 import jakarta.persistence.*;
 import org.hibernate.annotations.SQLDelete;

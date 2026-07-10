@@ -9,7 +9,6 @@ import PageHeader from '../../components/common/PageHeader';
 import DataTable from '../../components/common/DataTable';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import ActivityForm from './ActivityForm';
-import { format } from 'date-fns';
 
 const typeColors: Record<string, 'primary' | 'secondary' | 'info'> = {
   COURS: 'primary',
@@ -76,7 +75,7 @@ export default function ActivitiesPage() {
       />
 
       <DataTable
-        rows={data?.content || []}
+        rows={(data?.content as unknown) as Record<string, unknown>[]}
         columns={columns}
         isLoading={isLoading}
         totalRows={data?.totalElements || 0}

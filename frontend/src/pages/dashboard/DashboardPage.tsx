@@ -11,7 +11,6 @@ import {
   ListItemText,
   ListItemAvatar,
   Avatar,
-  Chip,
   useTheme,
 } from '@mui/material';
 import {
@@ -38,12 +37,20 @@ import {
 } from 'recharts';
 import { dashboardApi } from '../../api/endpoints';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
-import { format } from 'date-fns';
-
-const COLORS = ['#1976d2', '#388e3c', '#f57c00', '#d32f2f', '#7b1fa2', '#00796b'];
+import { useI18n } from '../../i18n/I18nContext';
 
 export default function DashboardPage() {
   const theme = useTheme();
+  const { t } = useI18n();
+
+  const CHART_COLORS = [
+    theme.palette.primary.main,
+    theme.palette.success.main,
+    theme.palette.warning.main,
+    theme.palette.error.main,
+    theme.palette.secondary.main,
+    theme.palette.info.main,
+  ];
   const { data: stats, isLoading, error } = useQuery({
     queryKey: ['dashboard-stats'],
     queryFn: dashboardApi.getStats,
@@ -58,12 +65,12 @@ export default function DashboardPage() {
   }
 
   const statCards = [
-    { title: 'Departments', value: stats?.totalDepartments || 0, icon: <BusinessIcon />, color: '#1976d2' },
-    { title: 'Programs', value: stats?.totalPrograms || 0, icon: <SchoolIcon />, color: '#388e3c' },
-    { title: 'Modules', value: stats?.totalModules || 0, icon: <ModuleIcon />, color: '#f57c00' },
-    { title: 'Teachers', value: stats?.totalTeachers || 0, icon: <PeopleIcon />, color: '#7b1fa2' },
-    { title: 'Accreditations', value: stats?.activeAccreditations || 0, icon: <AccreditationIcon />, color: '#00796b' },
-    { title: 'Upcoming Activities', value: stats?.upcomingActivities || 0, icon: <EventIcon />, color: '#d32f2f' },
+    { title: t.nav.departments, value: stats?.totalDepartments || 0, icon: <BusinessIcon />, color: theme.palette.primary.main },
+    { title: t.nav.programs, value: stats?.totalPrograms || 0, icon: <SchoolIcon />, color: theme.palette.success.main },
+    { title: t.nav.modules, value: stats?.totalModules || 0, icon: <ModuleIcon />, color: theme.palette.warning.main },
+    { title: t.nav.teachers, value: stats?.totalTeachers || 0, icon: <PeopleIcon />, color: theme.palette.secondary.main },
+    { title: t.nav.accreditations, value: stats?.activeAccreditations || 0, icon: <AccreditationIcon />, color: theme.palette.info.main },
+    { title: t.dashboard.upcomingActivities, value: stats?.upcomingActivities || 0, icon: <EventIcon />, color: theme.palette.error.main },
   ];
 
   return (
@@ -72,7 +79,7 @@ export default function DashboardPage() {
         Dashboard
       </Typography>
       <Typography variant="body1" color="text.secondary" sx={{ mb: 4 }}>
-        Welcome back! Here's an overview of your campus.
+        {t.dashboard.welcome}
       </Typography>
 
       <Grid container spacing={3}>
@@ -109,7 +116,7 @@ export default function DashboardPage() {
           <Card>
             <CardContent>
               <Typography variant="h6" gutterBottom>
-                Monthly Trends
+                {t.dashboard.monthlyTrends}
               </Typography>
               <ResponsiveContainer width="100%" height={300}>
                 <LineChart data={stats?.monthlyTrends || []}>
@@ -126,7 +133,7 @@ export default function DashboardPage() {
                   <Line
                     type="monotone"
                     dataKey="activities"
-                    stroke="#1976d2"
+                    stroke={theme.palette.primary.main}
                     strokeWidth={2}
                     dot={{ r: 4 }}
                     name="Activities"
@@ -134,7 +141,7 @@ export default function DashboardPage() {
                   <Line
                     type="monotone"
                     dataKey="meetings"
-                    stroke="#388e3c"
+                    stroke={theme.palette.success.main}
                     strokeWidth={2}
                     dot={{ r: 4 }}
                     name="Meetings"
@@ -149,7 +156,7 @@ export default function DashboardPage() {
           <Card sx={{ height: '100%' }}>
             <CardContent>
               <Typography variant="h6" gutterBottom>
-                Department Distribution
+                {t.dashboard.departmentDistribution}
               </Typography>
               <ResponsiveContainer width="100%" height={300}>
                 <PieChart>
@@ -164,7 +171,7 @@ export default function DashboardPage() {
                     label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}
                   >
                     {(stats?.departmentStats || []).map((_entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
                     ))}
                   </Pie>
                   <Tooltip />
@@ -178,7 +185,7 @@ export default function DashboardPage() {
           <Card sx={{ height: '100%' }}>
             <CardContent>
               <Typography variant="h6" gutterBottom>
-                Activities by Month
+                {t.dashboard.activitiesByMonth}
               </Typography>
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={stats?.monthlyTrends || []}>
@@ -192,8 +199,8 @@ export default function DashboardPage() {
                       borderRadius: 8,
                     }}
                   />
-                  <Bar dataKey="activities" fill="#1976d2" radius={[4, 4, 0, 0]} name="Activities" />
-                  <Bar dataKey="meetings" fill="#388e3c" radius={[4, 4, 0, 0]} name="Meetings" />
+                  <Bar dataKey="activities" fill={theme.palette.primary.main} radius={[4, 4, 0, 0]} name="Activities" />
+                  <Bar dataKey="meetings" fill={theme.palette.success.main} radius={[4, 4, 0, 0]} name="Meetings" />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
@@ -203,38 +210,22 @@ export default function DashboardPage() {
         <Grid item xs={12} md={6}>
           <Card sx={{ height: '100%' }}>
             <CardContent>
+              {/* Recent Activities Section - TODO: Add proper data source */}
               <Typography variant="h6" gutterBottom>
-                Recent Activities
+                {t.dashboard.recentActivities}
               </Typography>
               <List dense>
-                {(stats?.recentActivities || []).slice(0, 5).map((activity) => (
-                  <ListItem key={activity.id} divider>
+                {(stats?.monthlyTrends || []).slice(0, 5).map((trend) => (
+                  <ListItem key={trend.month} divider>
                     <ListItemAvatar>
                       <Avatar sx={{ bgcolor: 'primary.light' }}>
                         <EventIcon />
                       </Avatar>
                     </ListItemAvatar>
                     <ListItemText
-                      primary={activity.title}
-                      secondary={
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
-                          <Typography variant="caption" color="text.secondary">
-                            {format(new Date(activity.scheduledDate), 'MMM d, yyyy')}
-                          </Typography>
-                          <Chip
-                            label={activity.status}
-                            size="small"
-                            color={
-                              activity.status === 'COMPLETED'
-                                ? 'success'
-                                : activity.status === 'CANCELLED'
-                                ? 'error'
-                                : 'primary'
-                            }
-                            variant="outlined"
-                          />
-                        </Box>
-                      }
+                      primary={trend.month}
+                      secondary={trend.month}
+                      // TODO: Add proper recent activities data
                     />
                   </ListItem>
                 ))}

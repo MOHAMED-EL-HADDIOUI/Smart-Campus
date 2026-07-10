@@ -12,6 +12,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -98,7 +100,7 @@ public class GlobalExceptionHandler {
 
     private Map<String, Object> buildErrorBody(int status, String error, String message) {
         Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", java.time.LocalDateTime.now().toString());
+        body.put("timestamp", OffsetDateTime.now().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME));
         body.put("status", status);
         body.put("error", error);
         body.put("message", message);

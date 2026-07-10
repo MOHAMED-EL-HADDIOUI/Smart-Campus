@@ -22,6 +22,7 @@ import fr.smartcampus.shared.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
+import java.time.Duration;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -103,7 +104,7 @@ public class AuthService {
         // Blacklist the old access token if present
         String username = jwtTokenProvider.getUsernameFromToken(refreshTokenStr);
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new ResourceNotFoundException("User", username));
+                .orElseThrow(() -> new ResourceNotFoundException("User", "username", username));
 
         UserDetails userDetails = UserPrincipal.create(user);
         return buildTokenResponse(userDetails, user.getId());
@@ -116,7 +117,7 @@ public class AuthService {
                 TokenBlacklist blacklisted = TokenBlacklist.builder()
                         .token(accessToken)
                         .userId(userId)
-                        .expiresAt(LocalDateTime.now().plusMillis(jwtTokenProvider.getJwtExpirationMs()))
+                        .expiresAt(LocalDateTime.now().plus(Duration.ofMillis(jwtTokenProvider.getJwtExpirationMs())))
                         .build();
                 tokenBlacklistRepository.save(blacklisted);
             } catch (Exception e) {
@@ -201,7 +202,7 @@ public class AuthService {
     @Transactional
     public void changePassword(String username, String oldPassword, String newPassword) {
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new ResourceNotFoundException("User", username));
+                .orElseThrow(() -> new ResourceNotFoundException("User", "username", username));
 
         if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
             throw new BadRequestException("Current password is incorrect");
@@ -220,7 +221,7 @@ public class AuthService {
         RefreshToken storedRefreshToken = RefreshToken.builder()
                 .token(refreshToken)
                 .userId(userId)
-                .expiresAt(LocalDateTime.now().plusMillis(jwtTokenProvider.getRefreshExpirationMs()))
+                .expiresAt(LocalDateTime.now().plus(Duration.ofMillis(jwtTokenProvider.getRefreshExpirationMs())))
                 .revoked(false)
                 .build();
         refreshTokenRepository.save(storedRefreshToken);

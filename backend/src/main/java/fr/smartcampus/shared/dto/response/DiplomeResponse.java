@@ -1,6 +1,6 @@
 package fr.smartcampus.shared.dto.response;
 
-import fr.smartcampus.domain.entity.TypeDiplome;
+import fr.smartcampus.shared.enums.TypeDiplome;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

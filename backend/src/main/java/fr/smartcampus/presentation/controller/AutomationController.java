@@ -1,6 +1,7 @@
 package fr.smartcampus.presentation.controller;
 
 import fr.smartcampus.application.service.AutomationService;
+import fr.smartcampus.application.service.RuleEngineService;
 import fr.smartcampus.domain.entity.*;
 import fr.smartcampus.infrastructure.persistence.repository.*;
 import fr.smartcampus.shared.dto.PaginatedResponse;

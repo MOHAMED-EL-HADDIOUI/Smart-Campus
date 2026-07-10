@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { SnackbarProvider } from 'notistack';
-import { AuthProvider, useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/AuthContext';
+import type { User } from '../types';
 import apiClient from '../api/client';
 
 // Mock the api module
@@ -115,7 +116,7 @@ describe('AuthContext', () => {
       expect(result.current.isLoading).toBe(false);
     });
 
-    const updatedUser = {
+    const updatedUser: User = {
       id: 1,
       username: 'admin',
       email: 'admin@example.com',

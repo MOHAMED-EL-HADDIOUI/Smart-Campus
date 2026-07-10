@@ -49,13 +49,13 @@ export default function AccreditationsPage() {
       field: 'dateDebut',
       headerName: 'Date Debut',
       width: 130,
-      valueFormatter: (value: string) => value ? format(new Date(value), 'dd/MM/yyyy') : '',
+      valueFormatter: (params) => params.value ? format(new Date(params.value), 'dd/MM/yyyy') : '',
     },
     {
       field: 'dateFin',
       headerName: 'Date Fin',
       width: 130,
-      valueFormatter: (value: string) => value ? format(new Date(value), 'dd/MM/yyyy') : '',
+      valueFormatter: (params) => params.value ? format(new Date(params.value), 'dd/MM/yyyy') : '',
     },
     { field: 'filiereId', headerName: 'Filiere ID', width: 120 },
   ];
@@ -73,7 +73,7 @@ export default function AccreditationsPage() {
       />
 
       <DataTable
-        rows={data?.content || []}
+        rows={(data?.content as unknown) as Record<string, unknown>[]}
         columns={columns}
         isLoading={isLoading}
         totalRows={data?.totalElements || 0}

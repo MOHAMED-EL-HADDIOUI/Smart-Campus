@@ -9,6 +9,8 @@ import java.util.Set;
 
 public abstract class BaseApiController {
 
+    private static final int MAX_PAGE_SIZE = 100;
+
     private static final Set<String> DEFAULT_ALLOWED_SORT_FIELDS = Set.of(
             "id", "createdAt", "updatedAt", "name", "code", "label",
             "email", "firstName", "lastName", "status", "type",
@@ -21,10 +23,11 @@ public abstract class BaseApiController {
             throw new BadRequestException("Invalid sort field: " + sortBy
                     + ". Allowed fields: " + allowedFields);
         }
+        int cappedSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
         Sort sort = sortDir.equalsIgnoreCase("desc")
                 ? Sort.by(sortBy).descending()
                 : Sort.by(sortBy).ascending();
-        return PageRequest.of(page, size, sort);
+        return PageRequest.of(page, cappedSize, sort);
     }
 
     protected Set<String> getAllowedSortFields() {

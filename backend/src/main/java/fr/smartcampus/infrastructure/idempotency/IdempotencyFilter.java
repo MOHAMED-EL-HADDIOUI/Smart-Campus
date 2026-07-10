@@ -1,6 +1,7 @@
 package fr.smartcampus.infrastructure.idempotency;
 
 import fr.smartcampus.domain.entity.IdempotencyKey;
+import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -87,8 +88,8 @@ public class IdempotencyFilter extends OncePerRequestFilter {
         }
 
         @Override
-        public java.io.OutputStream getOutputStream() {
-            return buffer;
+        public ServletOutputStream getOutputStream() {
+            return new DelegatingServletOutputStream(buffer);
         }
 
         String getBodyAsString() {

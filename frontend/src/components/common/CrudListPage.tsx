@@ -117,6 +117,7 @@ export default function CrudListPage<T extends { id: number | string }>({
         open={deleteId !== null}
         title={`Supprimer ${entityName.toLowerCase()}`}
         message={`\u00cates-vous s\u00fbr de vouloir supprimer cet \u00e9l\u00e9ment ?`}
+        loading={deleteMutation.isPending}
         onConfirm={() => {
           if (deleteId !== null) {
             deleteMutation.mutate(deleteId);
