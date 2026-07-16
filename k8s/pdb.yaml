@@ -1,0 +1,41 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: smartcampus-backend-pdb
+  namespace: smartcampus
+  labels:
+    app: smartcampus-backend
+    app.kubernetes.io/name: smartcampus-backend-pdb
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: smartcampus-backend
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: smartcampus-frontend-pdb
+  namespace: smartcampus
+  labels:
+    app: smartcampus-frontend
+    app.kubernetes.io/name: smartcampus-frontend-pdb
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: smartcampus-frontend
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: smartcampus-postgres-pdb
+  namespace: smartcampus
+  labels:
+    app: smartcampus-postgres
+    app.kubernetes.io/name: smartcampus-postgres-pdb
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: smartcampus-postgres

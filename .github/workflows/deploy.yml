@@ -1,0 +1,138 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: ["Release"]
+    types:
+      - completed
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+      version:
+        description: 'Version to deploy (e.g., 1.0.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+  id-token: write
+
+jobs:
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    if: >
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
+      (github.event_name == 'workflow_dispatch' && inputs.environment == 'staging')
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Download Docker images
+        run: |
+          VERSION=${{ github.event.inputs.version || github.event.release.tag_name }}
+          VERSION=${VERSION#v}
+          docker pull ghcr.io/${{ github.repository }}/smartcampus-backend:$VERSION
+          docker pull ghcr.io/${{ github.repository }}/smartcampus-frontend:$VERSION
+      
+      - name: Deploy to staging
+        run: |
+          VERSION=${{ github.event.inputs.version || github.event.release.tag_name }}
+          VERSION=${VERSION#v}
+          
+          # Update Kubernetes manifests
+          cd k8s
+          kustomize edit set image \
+            smartcampus-backend=ghcr.io/${{ github.repository }}/smartcampus-backend:$VERSION \
+            smartcampus-frontend=ghcr.io/${{ github.repository }}/smartcampus-frontend:$VERSION
+          
+          # Apply to staging cluster
+          kubectl apply -k overlays/staging/
+          kubectl rollout status deployment/smartcampus-backend -n smartcampus-staging --timeout=300s
+          kubectl rollout status deployment/smartcampus-frontend -n smartcampus-staging --timeout=300s
+        env:
+          KUBECONFIG: ${{ secrets.STAGING_KUBECONFIG }}
+
+  deploy-production:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' && inputs.environment == 'production'
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Download Docker images
+        run: |
+          VERSION=${{ inputs.version }}
+          docker pull ghcr.io/${{ github.repository }}/smartcampus-backend:$VERSION
+          docker pull ghcr.io/${{ github.repository }}/smartcampus-frontend:$VERSION
+      
+      - name: Deploy to production
+        run: |
+          VERSION=${{ inputs.version }}
+          
+          # Update Kubernetes manifests
+          cd k8s
+          kustomize edit set image \
+            smartcampus-backend=ghcr.io/${{ github.repository }}/smartcampus-backend:$VERSION \
+            smartcampus-frontend=ghcr.io/${{ github.repository }}/smartcampus-frontend:$VERSION
+          
+          # Apply to production cluster
+          kubectl apply -k overlays/production/
+          kubectl rollout status deployment/smartcampus-backend -n smartcampus --timeout=600s
+          kubectl rollout status deployment/smartcampus-frontend -n smartcampus --timeout=600s
+        env:
+          KUBECONFIG: ${{ secrets.PRODUCTION_KUBECONFIG }}
+
+  verify-deployment:
+    name: Verify Deployment
+    runs-on: ubuntu-latest
+    needs: [deploy-staging, deploy-production]
+    if: always()
+    steps:
+      - name: Health check
+        run: |
+          # Wait for deployment to stabilize
+          sleep 30
+          
+          # Run health checks
+          if [ "${{ github.event.inputs.environment }}" = "production" ]; then
+            ENDPOINT=${{ secrets.PRODUCTION_URL }}
+          else
+            ENDPOINT=${{ secrets.STAGING_URL }}
+          fi
+          
+          # Check health endpoint
+          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" $ENDPOINT/api/v1/health)
+          if [ "$HTTP_STATUS" -ne 200 ]; then
+            echo "Health check failed with status: $HTTP_STATUS"
+            exit 1
+          fi
+          
+          echo "Deployment verification successful"
+
+  rollback:
+    name: Rollback
+    runs-on: ubuntu-latest
+    if: failure()
+    needs: [deploy-staging, deploy-production]
+    steps:
+      - name: Rollback deployment
+        run: |
+          if [ "${{ github.event.inputs.environment }}" = "production" ]; then
+            kubectl rollout undo deployment/smartcampus-backend -n smartcampus
+            kubectl rollout undo deployment/smartcampus-frontend -n smartcampus
+          else
+            kubectl rollout undo deployment/smartcampus-backend -n smartcampus-staging
+            kubectl rollout undo deployment/smartcampus-frontend -n smartcampus-staging
+          fi
+        env:
+          KUBECONFIG: ${{ secrets.STAGING_KUBECONFIG }}

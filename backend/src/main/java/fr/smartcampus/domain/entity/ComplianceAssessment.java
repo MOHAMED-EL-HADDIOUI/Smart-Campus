@@ -33,7 +33,7 @@ public class ComplianceAssessment extends BaseEntity {
     @Builder.Default
     private AssessmentStatus status = AssessmentStatus.PENDING;
 
-    @Column(precision = 5, scale = 2)
+    @Column
     private Double score;
 
     @Column(name = "assessed_at")

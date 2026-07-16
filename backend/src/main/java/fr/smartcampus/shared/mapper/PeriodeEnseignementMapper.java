@@ -18,7 +18,6 @@ public interface PeriodeEnseignementMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "anneeUniversitaire", ignore = true)
-    @Mapping(target = "affectationEnseignements", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     void updateEntityFromRequest(PeriodeEnseignementRequest request, @MappingTarget PeriodeEnseignement periodeEnseignement);

@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: config-service
+
+  cloud:
+    config:
+      server:
+        git:
+          uri: ${CONFIG_GIT_URI:https://github.com/smartcampus/config-repo.git}
+          default-label: main
+          search-paths:
+            - '{application}'
+            - '{application}/{profile}'
+          clone-on-start: true
+        encrypt:
+          enabled: true
+
+  security:
+    user:
+      name: ${CONFIG_SERVER_USERNAME:configserver}
+      password: ${CONFIG_SERVER_PASSWORD:configserver123}
+
+server:
+  port: 8888
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,encrypt,refresh
+  endpoint:
+    encrypt:
+      enabled: true

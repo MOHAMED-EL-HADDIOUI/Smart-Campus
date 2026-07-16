@@ -7,6 +7,7 @@ import lombok.*;
 
 @Entity
 @Table(name = "ai_prompt_templates")
+@AttributeOverride(name = "optimisticLockVersion", column = @Column(name = "version_col"))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -52,6 +53,6 @@ public class PromptTemplate extends BaseEntity {
     @Builder.Default
     private Long usageCount = 0L;
 
-    @Column(name = "avg_rating", precision = 3, scale = 2)
+    @Column(name = "avg_rating")
     private Double avgRating;
 }

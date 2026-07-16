@@ -252,8 +252,8 @@ class AuthServiceTest {
 
             TokenResponse response = authService.refresh(request);
 
-            assertThat(response.accessToken()).isEqualTo("new-access-token");
-            assertThat(response.refreshToken()).isEqualTo("new-refresh-token");
+            assertThat(response.getAccessToken()).isEqualTo("new-access-token");
+            assertThat(response.getRefreshToken()).isEqualTo("new-refresh-token");
         }
 
         @Test

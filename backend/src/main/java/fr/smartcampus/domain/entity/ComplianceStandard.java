@@ -9,6 +9,7 @@ import lombok.*;
 
 @Entity
 @Table(name = "compliance_standards")
+@AttributeOverride(name = "optimisticLockVersion", column = @Column(name = "version_col"))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

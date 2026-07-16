@@ -10,7 +10,7 @@ import fr.smartcampus.shared.dto.PaginatedResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.bean.MockBean;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -39,6 +39,12 @@ class DepartementControllerTest {
 
     @MockBean
     private JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    @MockBean
+    private fr.smartcampus.infrastructure.idempotency.IdempotencyService idempotencyService;
+
+    @MockBean
+    private fr.smartcampus.infrastructure.logging.StructuredLogger structuredLogger;
 
     @Test
     @WithMockUser(roles = {"ADMIN"})

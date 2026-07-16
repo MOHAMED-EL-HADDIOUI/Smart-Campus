@@ -43,7 +43,7 @@ public class AIExecutionLog extends BaseEntity {
     @Column(name = "tokens_used")
     private Integer tokensUsed;
 
-    @Column(name = "cost", precision = 10, scale = 6)
+    @Column(name = "cost")
     private Double cost;
 
     @Column(name = "latency_ms")

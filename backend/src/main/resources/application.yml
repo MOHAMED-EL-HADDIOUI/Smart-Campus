@@ -11,9 +11,9 @@ spring:
 
   # PostgreSQL Configuration
   datasource:
-    url: jdbc:postgresql://localhost:5432/smartcampus
+    url: jdbc:postgresql://localhost:5433/smartcampus
     username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:postgres}
+    password: ${DB_PASSWORD:ride_QAZe%24js}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 20

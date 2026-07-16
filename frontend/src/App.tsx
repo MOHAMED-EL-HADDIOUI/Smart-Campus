@@ -1,24 +1,28 @@
+import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
-import DashboardLayout from './components/layout/DashboardLayout';
-import LoginPage from './pages/login/LoginPage';
-import DashboardPage from './pages/dashboard/DashboardPage';
-import DepartmentsPage from './pages/departments/DepartmentsPage';
-import ProgramsPage from './pages/programs/ProgramsPage';
-import AccreditationsPage from './pages/accreditations/AccreditationsPage';
-import ModulesPage from './pages/modules/ModulesPage';
-import ElementsPage from './pages/elements/ElementsPage';
-import ActivitiesPage from './pages/activities/ActivitiesPage';
-import TeachersPage from './pages/teachers/TeachersPage';
-import AcademicYearsPage from './pages/academic-years/AcademicYearsPage';
-import PeriodsPage from './pages/periods/PeriodsPage';
-import AssignmentsPage from './pages/assignments/AssignmentsPage';
-import MeetingsPage from './pages/meetings/MeetingsPage';
-import CalendarPage from './pages/calendar/CalendarPage';
-import SettingsPage from './pages/settings/SettingsPage';
-import ProfilePage from './pages/profile/ProfilePage';
-import NotFoundPage from './pages/not-found/NotFoundPage';
+import ErrorBoundary from './components/common/ErrorBoundary';
 import LoadingSpinner from './components/common/LoadingSpinner';
+
+// Lazy load page components for code splitting
+const DashboardLayout = lazy(() => import('./components/layout/DashboardLayout'));
+const LoginPage = lazy(() => import('./pages/login/LoginPage'));
+const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage'));
+const DepartmentsPage = lazy(() => import('./pages/departments/DepartmentsPage'));
+const ProgramsPage = lazy(() => import('./pages/programs/ProgramsPage'));
+const AccreditationsPage = lazy(() => import('./pages/accreditations/AccreditationsPage'));
+const ModulesPage = lazy(() => import('./pages/modules/ModulesPage'));
+const ElementsPage = lazy(() => import('./pages/elements/ElementsPage'));
+const ActivitiesPage = lazy(() => import('./pages/activities/ActivitiesPage'));
+const TeachersPage = lazy(() => import('./pages/teachers/TeachersPage'));
+const AcademicYearsPage = lazy(() => import('./pages/academic-years/AcademicYearsPage'));
+const PeriodsPage = lazy(() => import('./pages/periods/PeriodsPage'));
+const AssignmentsPage = lazy(() => import('./pages/assignments/AssignmentsPage'));
+const MeetingsPage = lazy(() => import('./pages/meetings/MeetingsPage'));
+const CalendarPage = lazy(() => import('./pages/calendar/CalendarPage'));
+const SettingsPage = lazy(() => import('./pages/settings/SettingsPage'));
+const ProfilePage = lazy(() => import('./pages/profile/ProfilePage'));
+const NotFoundPage = lazy(() => import('./pages/not-found/NotFoundPage'));
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
@@ -42,33 +46,37 @@ export default function App() {
   }
 
   return (
-    <Routes>
-      <Route path="/login" element={<LoginPage />} />
-      <Route
-        path="/"
-        element={
-          <ProtectedRoute>
-            <DashboardLayout />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<DashboardPage />} />
-        <Route path="departments" element={<DepartmentsPage />} />
-        <Route path="programs" element={<ProgramsPage />} />
-        <Route path="accreditations" element={<AccreditationsPage />} />
-        <Route path="modules" element={<ModulesPage />} />
-        <Route path="elements" element={<ElementsPage />} />
-        <Route path="activities" element={<ActivitiesPage />} />
-        <Route path="teachers" element={<TeachersPage />} />
-        <Route path="academic-years" element={<AcademicYearsPage />} />
-        <Route path="periods" element={<PeriodsPage />} />
-        <Route path="assignments" element={<AssignmentsPage />} />
-        <Route path="meetings" element={<MeetingsPage />} />
-        <Route path="calendar" element={<CalendarPage />} />
-        <Route path="settings" element={<SettingsPage />} />
-        <Route path="profile" element={<ProfilePage />} />
-      </Route>
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+    <ErrorBoundary>
+      <Suspense fallback={<LoadingSpinner fullScreen />}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            path="/"
+            element={
+              <ProtectedRoute>
+                <DashboardLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<DashboardPage />} />
+            <Route path="departments" element={<DepartmentsPage />} />
+            <Route path="programs" element={<ProgramsPage />} />
+            <Route path="accreditations" element={<AccreditationsPage />} />
+            <Route path="modules" element={<ModulesPage />} />
+            <Route path="elements" element={<ElementsPage />} />
+            <Route path="activities" element={<ActivitiesPage />} />
+            <Route path="teachers" element={<TeachersPage />} />
+            <Route path="academic-years" element={<AcademicYearsPage />} />
+            <Route path="periods" element={<PeriodsPage />} />
+            <Route path="assignments" element={<AssignmentsPage />} />
+            <Route path="meetings" element={<MeetingsPage />} />
+            <Route path="calendar" element={<CalendarPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+            <Route path="profile" element={<ProfilePage />} />
+          </Route>
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Suspense>
+    </ErrorBoundary>
   );
 }

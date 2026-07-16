@@ -75,7 +75,7 @@ public class Student extends BaseEntity {
     private String currentLevel;
 
     @Builder.Default
-    @Column(precision = 3, scale = 2)
+    @Column
     private Double gpa = 0.0;
 
     @Column(name = "ects_credits")

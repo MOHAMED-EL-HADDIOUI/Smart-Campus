@@ -11,7 +11,7 @@ CREATE TABLE compliance_standards (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     deleted BOOLEAN DEFAULT FALSE,
-    version BIGINT DEFAULT 0
+    version_col BIGINT DEFAULT 0
 );
 
 -- Create indexes

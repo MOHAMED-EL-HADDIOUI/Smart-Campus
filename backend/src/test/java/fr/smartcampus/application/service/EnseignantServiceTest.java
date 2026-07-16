@@ -61,12 +61,12 @@ class EnseignantServiceTest {
 
         when(enseignantPermanentRepository.save(any(EnseignantPermanent.class))).thenReturn(saved);
 
-        Enseignant result = enseignantService.createPermanent(enseignant);
+        Enseignant result = enseignantService.createPermanent(enseignant.getNom(), enseignant.getPrenom(), enseignant.getEmail(), enseignant.getGrade());
 
         assertThat(result).isNotNull();
         assertThat(result.getId()).isEqualTo(1L);
         assertThat(result.getNom()).isEqualTo("Dupont");
-        verify(enseignantPermanentRepository).save(enseignant);
+        verify(enseignantPermanentRepository).save(any(EnseignantPermanent.class));
     }
 
     @Test
@@ -78,7 +78,7 @@ class EnseignantServiceTest {
                 .grade(null)
                 .build();
 
-        assertThatThrownBy(() -> enseignantService.createPermanent(enseignant))
+        assertThatThrownBy(() -> enseignantService.createPermanent(enseignant.getNom(), enseignant.getPrenom(), enseignant.getEmail(), enseignant.getGrade()))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("grade");
     }
@@ -101,11 +101,11 @@ class EnseignantServiceTest {
 
         when(enseignantVacataireRepository.save(any(EnseignantVacataire.class))).thenReturn(saved);
 
-        Enseignant result = enseignantService.createVacataire(enseignant);
+        Enseignant result = enseignantService.createVacataire(enseignant.getNom(), enseignant.getPrenom(), enseignant.getEmail(), enseignant.getCodeCIN());
 
         assertThat(result).isNotNull();
         assertThat(result.getId()).isEqualTo(2L);
-        verify(enseignantVacataireRepository).save(enseignant);
+        verify(enseignantVacataireRepository).save(any(EnseignantVacataire.class));
     }
 
     @Test
@@ -117,7 +117,7 @@ class EnseignantServiceTest {
                 .codeCIN("")
                 .build();
 
-        assertThatThrownBy(() -> enseignantService.createVacataire(enseignant))
+        assertThatThrownBy(() -> enseignantService.createVacataire(enseignant.getNom(), enseignant.getPrenom(), enseignant.getEmail(), enseignant.getCodeCIN()))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("CIN");
     }
@@ -131,7 +131,7 @@ class EnseignantServiceTest {
                 .codeCIN(null)
                 .build();
 
-        assertThatThrownBy(() -> enseignantService.createVacataire(enseignant))
+        assertThatThrownBy(() -> enseignantService.createVacataire(enseignant.getNom(), enseignant.getPrenom(), enseignant.getEmail(), enseignant.getCodeCIN()))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("CIN");
     }
@@ -146,7 +146,7 @@ class EnseignantServiceTest {
         Page<Enseignant> page = new PageImpl<>(List.of(e1, e2, e3), pageable, 3);
         when(enseignantRepository.findAll(pageable)).thenReturn(page);
 
-        PaginatedResponse<Enseignant> result = enseignantService.searchByNomOrPrenom("dupont", pageable);
+        PaginatedResponse<Enseignant> result = enseignantService.search("dupont", pageable);
 
         assertThat(result.getContent()).hasSize(2);
         assertThat(result.getContent()).allMatch(e -> e.getNom().toLowerCase().contains("dupont"));

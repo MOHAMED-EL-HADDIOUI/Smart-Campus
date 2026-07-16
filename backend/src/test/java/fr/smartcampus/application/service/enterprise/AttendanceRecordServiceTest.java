@@ -130,9 +130,9 @@ class AttendanceRecordServiceTest {
     @DisplayName("Should return attendance statistics for student")
     void getAttendanceStats_shouldReturnStatsMap() {
         when(recordRepository.countByStudentId(5L)).thenReturn(20L);
-        when(recordRepository.countByStudentIdAndStatus(5L, "PRESENT")).thenReturn(15L);
-        when(recordRepository.countByStudentIdAndStatus(5L, "LATE")).thenReturn(3L);
-        when(recordRepository.countByStudentIdAndStatus(5L, "ABSENT")).thenReturn(2L);
+        when(recordRepository.countByStudentIdAndStatus(5L, AttendanceStatus.PRESENT)).thenReturn(15L);
+        when(recordRepository.countByStudentIdAndStatus(5L, AttendanceStatus.LATE)).thenReturn(3L);
+        when(recordRepository.countByStudentIdAndStatus(5L, AttendanceStatus.ABSENT)).thenReturn(2L);
 
         Map<String, Object> stats = attendanceRecordService.getAttendanceStats(5L);
 
@@ -147,9 +147,9 @@ class AttendanceRecordServiceTest {
     @DisplayName("Should handle zero sessions in attendance stats")
     void getAttendanceStats_shouldHandleZeroSessions() {
         when(recordRepository.countByStudentId(5L)).thenReturn(0L);
-        when(recordRepository.countByStudentIdAndStatus(5L, "PRESENT")).thenReturn(0L);
-        when(recordRepository.countByStudentIdAndStatus(5L, "LATE")).thenReturn(0L);
-        when(recordRepository.countByStudentIdAndStatus(5L, "ABSENT")).thenReturn(0L);
+        when(recordRepository.countByStudentIdAndStatus(5L, AttendanceStatus.PRESENT)).thenReturn(0L);
+        when(recordRepository.countByStudentIdAndStatus(5L, AttendanceStatus.LATE)).thenReturn(0L);
+        when(recordRepository.countByStudentIdAndStatus(5L, AttendanceStatus.ABSENT)).thenReturn(0L);
 
         Map<String, Object> stats = attendanceRecordService.getAttendanceStats(5L);
 

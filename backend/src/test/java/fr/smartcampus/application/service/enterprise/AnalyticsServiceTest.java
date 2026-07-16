@@ -2,6 +2,7 @@ package fr.smartcampus.application.service.enterprise;
 
 import fr.smartcampus.application.service.AnalyticsService;
 import fr.smartcampus.infrastructure.persistence.repository.*;
+import fr.smartcampus.shared.enums.StudentStatus;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -40,8 +41,8 @@ class AnalyticsServiceTest {
     @DisplayName("Should return enrollment analytics")
     void getEnrollmentAnalytics_shouldReturnEnrollmentData() {
         when(studentRepository.count()).thenReturn(500L);
-        when(studentRepository.countByStatus("ACTIVE")).thenReturn(400L);
-        when(studentRepository.countByStatus("GRADUATED")).thenReturn(50L);
+        when(studentRepository.countByStatus(StudentStatus.ACTIVE)).thenReturn(400L);
+        when(studentRepository.countByStatus(StudentStatus.GRADUATED)).thenReturn(50L);
         when(filiereRepository.count()).thenReturn(12L);
 
         Map<String, Object> result = analyticsService.getEnrollmentAnalytics();
@@ -56,7 +57,7 @@ class AnalyticsServiceTest {
     @DisplayName("Should return graduation analytics")
     void getGraduationAnalytics_shouldReturnGraduationRate() {
         when(studentRepository.count()).thenReturn(200L);
-        when(studentRepository.countByStatus("GRADUATED")).thenReturn(150L);
+        when(studentRepository.countByStatus(StudentStatus.GRADUATED)).thenReturn(150L);
 
         Map<String, Object> result = analyticsService.getGraduationAnalytics();
 
@@ -68,7 +69,7 @@ class AnalyticsServiceTest {
     @DisplayName("Should handle zero students in graduation analytics")
     void getGraduationAnalytics_shouldHandleZeroStudents() {
         when(studentRepository.count()).thenReturn(0L);
-        when(studentRepository.countByStatus("GRADUATED")).thenReturn(0L);
+        when(studentRepository.countByStatus(StudentStatus.GRADUATED)).thenReturn(0L);
 
         Map<String, Object> result = analyticsService.getGraduationAnalytics();
 
@@ -114,8 +115,8 @@ class AnalyticsServiceTest {
     @DisplayName("Should return complete overview with all analytics")
     void getOverview_shouldReturnAllAnalytics() {
         when(studentRepository.count()).thenReturn(500L);
-        when(studentRepository.countByStatus("ACTIVE")).thenReturn(400L);
-        when(studentRepository.countByStatus("GRADUATED")).thenReturn(100L);
+        when(studentRepository.countByStatus(StudentStatus.ACTIVE)).thenReturn(400L);
+        when(studentRepository.countByStatus(StudentStatus.GRADUATED)).thenReturn(100L);
         when(filiereRepository.count()).thenReturn(12L);
         when(enseignantRepository.count()).thenReturn(50L);
         when(departementRepository.count()).thenReturn(8L);

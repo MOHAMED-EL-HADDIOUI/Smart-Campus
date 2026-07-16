@@ -9,6 +9,7 @@ import lombok.*;
 @Table(name = "plugins", uniqueConstraints = {
     @UniqueConstraint(columnNames = {"name"})
 })
+@AttributeOverride(name = "optimisticLockVersion", column = @Column(name = "version_row"))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -56,7 +57,7 @@ public class Plugin extends BaseEntity {
     @Builder.Default
     private Long installCount = 0L;
 
-    @Column(precision = 3, scale = 2)
+    @Column
     @Builder.Default
     private Double rating = 0.0;
 }

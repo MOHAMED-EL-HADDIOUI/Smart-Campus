@@ -25,7 +25,7 @@ public class ServiceLevelObjective extends BaseEntity {
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    @Column(nullable = false, precision = 5, scale = 2)
+    @Column(nullable = false)
     private Double target;
 
     @Column(nullable = false, length = 20)
@@ -34,7 +34,7 @@ public class ServiceLevelObjective extends BaseEntity {
     @Column(name = "indicator_type", nullable = false, length = 50)
     private String indicator;
 
-    @Column(name = "error_budget", precision = 5, scale = 2)
+    @Column(name = "error_budget")
     @Builder.Default
     private Double errorBudget = 100.0;
 

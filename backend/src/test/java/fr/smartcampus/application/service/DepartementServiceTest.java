@@ -122,7 +122,7 @@ class DepartementServiceTest {
 
         departementService.delete(1L);
 
-        verify(departementRepository).delete(departement);
+        verify(departementRepository).save(departement);
     }
 }
 

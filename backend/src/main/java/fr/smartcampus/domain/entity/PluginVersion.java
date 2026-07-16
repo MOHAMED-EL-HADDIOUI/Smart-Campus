@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "plugin_versions")
+@AttributeOverride(name = "optimisticLockVersion", column = @Column(name = "version_row"))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

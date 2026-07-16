@@ -6,10 +6,13 @@ import fr.smartcampus.shared.dto.response.AffectationEnseignementResponse;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
+import org.mapstruct.BeanMapping;
+import org.mapstruct.Builder;
 
 @Mapper(componentModel = "spring")
 public interface AffectationEnseignementMapper {
 
+    @BeanMapping(builder = @Builder(disableBuilder = true))
     @Mapping(target = "activitePedagogique", ignore = true)
     @Mapping(target = "enseignant", ignore = true)
     @Mapping(target = "anneeUniversitaire", ignore = true)
@@ -22,6 +25,7 @@ public interface AffectationEnseignementMapper {
     @Mapping(target = "anneeUniversitaireId", source = "affectationEnseignement.anneeUniversitaire.id")
     AffectationEnseignementResponse toResponse(AffectationEnseignement affectationEnseignement);
 
+    @BeanMapping(builder = @Builder(disableBuilder = true))
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "activitePedagogique", ignore = true)
     @Mapping(target = "enseignant", ignore = true)

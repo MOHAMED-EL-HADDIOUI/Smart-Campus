@@ -64,7 +64,7 @@ class AIAgentServiceTest {
     void createAgent_shouldReturnSavedAgent() {
         AIAgent agent = AIAgent.builder()
                 .name("Grade Analyzer")
-                .type(AIAgentType.ANALYSIS)
+                .type(AIAgentType.DATA_ANALYST)
                 .model("gpt-4o")
                 .build();
 
@@ -107,7 +107,7 @@ class AIAgentServiceTest {
     @DisplayName("Should return paginated agents for tenant")
     void listAgents_shouldReturnPaginatedAgents() {
         AIAgent a1 = createSampleAgent();
-        AIAgent a2 = AIAgent.builder().id(2L).name("Grade Predictor").type(AIAgentType.ANALYSIS).model("gpt-4o").tenantId(1L).isActive(true).build();
+        AIAgent a2 = AIAgent.builder().id(2L).name("Grade Predictor").type(AIAgentType.DATA_ANALYST).model("gpt-4o").tenantId(1L).isActive(true).build();
         Pageable pageable = PageRequest.of(0, 10);
         Page<AIAgent> page = new PageImpl<>(List.of(a1, a2), pageable, 2);
 

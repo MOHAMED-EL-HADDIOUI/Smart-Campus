@@ -19,7 +19,6 @@ public interface ElementDeModuleMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "module", ignore = true)
     @Mapping(target = "activitePedagogiques", ignore = true)
-    @Mapping(target = "affectationEnseignements", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     void updateEntityFromRequest(ElementDeModuleRequest request, @MappingTarget ElementDeModule elementDeModule);

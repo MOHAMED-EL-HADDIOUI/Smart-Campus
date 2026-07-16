@@ -17,6 +17,7 @@ import fr.smartcampus.presentation.dto.auth.RegisterRequest;
 import fr.smartcampus.presentation.dto.auth.RefreshTokenRequest;
 import fr.smartcampus.presentation.dto.auth.TokenResponse;
 import fr.smartcampus.shared.enums.UserRole;
+import fr.smartcampus.infrastructure.security.PasswordPolicy;
 import fr.smartcampus.shared.exception.BadRequestException;
 import fr.smartcampus.shared.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -47,6 +48,7 @@ public class AuthService {
     private final JwtTokenProvider jwtTokenProvider;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
+    private final PasswordPolicy passwordPolicy;
 
     public TokenResponse login(LoginRequest request) {
         User user = userRepository.findByUsername(request.getUsername())
@@ -139,6 +141,13 @@ public class AuthService {
             throw new BadRequestException("Email already taken");
         }
 
+        // Validate password policy
+        PasswordPolicy.PasswordValidationResult passwordResult = passwordPolicy.validate(request.getPassword());
+        if (!passwordResult.isValid()) {
+            throw new BadRequestException("Password does not meet security requirements: " +
+                    String.join("; ", passwordResult.errors()));
+        }
+
         Enseignant enseignant = Enseignant.builder()
                 .nom(request.getLastName())
                 .prenom(request.getFirstName())
@@ -188,6 +197,13 @@ public class AuthService {
             throw new BadRequestException("Reset token has expired");
         }
 
+        // Validate password policy
+        PasswordPolicy.PasswordValidationResult passwordResult = passwordPolicy.validate(newPassword);
+        if (!passwordResult.isValid()) {
+            throw new BadRequestException("Password does not meet security requirements: " +
+                    String.join("; ", passwordResult.errors()));
+        }
+
         User user = userRepository.findById(resetToken.getUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("User", resetToken.getUserId()));
 
@@ -206,6 +222,13 @@ public class AuthService {
 
         if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
             throw new BadRequestException("Current password is incorrect");
+        }
+
+        // Validate password policy
+        PasswordPolicy.PasswordValidationResult passwordResult = passwordPolicy.validate(newPassword);
+        if (!passwordResult.isValid()) {
+            throw new BadRequestException("Password does not meet security requirements: " +
+                    String.join("; ", passwordResult.errors()));
         }
 
         user.setPassword(passwordEncoder.encode(newPassword));

@@ -108,7 +108,7 @@ class AIServiceTest {
         AIChat chat = createSampleChat();
         Page<AIChat> page = new PageImpl<>(List.of(chat), pageable, 1);
 
-        when(chatRepository.findByUserId(1L, pageable)).thenReturn(page);
+        when(chatRepository.findByUserIdOrderByCreatedAtDesc(1L, pageable)).thenReturn(page);
 
         PaginatedResponse<AIChat> result = aiService.getChatHistory(1L, pageable);
 
@@ -149,6 +149,6 @@ class AIServiceTest {
         assertThat(result.get("query")).isEqualTo("How many students are enrolled?");
         assertThat(result).containsKey("answer");
         assertThat(result).containsKey("data");
-        assertThat(result.get("answer")).contains("How many students are enrolled?");
+        assertThat(result.get("answer").toString()).contains("How many students are enrolled?");
     }
 }

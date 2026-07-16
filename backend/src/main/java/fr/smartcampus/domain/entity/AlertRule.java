@@ -24,7 +24,7 @@ public class AlertRule extends BaseEntity {
     @Column(name = "slo_id", nullable = false)
     private Long sloId;
 
-    @Column(nullable = false, precision = 5, scale = 2)
+    @Column(nullable = false)
     private Double threshold;
 
     @Column(name = "alert_type", nullable = false, length = 20)

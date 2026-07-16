@@ -36,9 +36,4 @@ public class PeriodeEnseignement extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "annee_universitaire_id", nullable = false)
     private AnneeUniversitaire anneeUniversitaire;
-
-    @OneToMany(mappedBy = "periodeEnseignement", cascade = {CascadeType.PERSIST, CascadeType.MERGE})
-    @BatchSize(size = 20)
-    @Builder.Default
-    private List<AffectationEnseignement> affectationEnseignements = new ArrayList<>();
 }

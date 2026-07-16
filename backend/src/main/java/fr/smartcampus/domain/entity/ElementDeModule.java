@@ -34,9 +34,4 @@ public class ElementDeModule extends BaseEntity {
     @BatchSize(size = 20)
     @Builder.Default
     private List<ActivitePedagogique> activitePedagogiques = new ArrayList<>();
-
-    @OneToMany(mappedBy = "elementDeModule", cascade = CascadeType.ALL, orphanRemoval = true)
-    @BatchSize(size = 20)
-    @Builder.Default
-    private List<AffectationEnseignement> affectationEnseignements = new ArrayList<>();
 }

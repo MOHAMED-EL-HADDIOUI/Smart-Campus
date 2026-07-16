@@ -3,15 +3,23 @@ package fr.smartcampus.domain.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
-import java.time.LocalDateTime;
-import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.Where;
-import java.time.LocalDateTime;
 
+import java.time.Instant;
+import java.util.Objects;
+
+/**
+ * Base entity class providing common fields for all domain entities.
+ * Implements soft delete, optimistic locking, and audit timestamps.
+ */
 @MappedSuperclass
-@Getter @Setter
-@NoArgsConstructor @AllArgsConstructor
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
 @SuperBuilder
 @SQLDelete(sql = "UPDATE {h-table} SET deleted = true WHERE id = ?")
 @Where(clause = "deleted = false")
@@ -21,36 +29,54 @@ public abstract class BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "created_at", updatable = false)
-    private LocalDateTime createdAt;
+    @CreationTimestamp
+    @Column(name = "created_at", updatable = false, nullable = false)
+    private Instant createdAt;
 
-    @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
+    @UpdateTimestamp
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
 
-    @Column(name = "deleted")
-    private boolean deleted = false;
+    @Column(name = "deleted", nullable = false)
+    @Builder.Default
+    private Boolean deleted = false;
 
     @Version
-    @Column(name = "version")
-    private Long optimisticLockVersion;
+    @Column(name = "version", nullable = false)
+    @Builder.Default
+    private Long version = 0L;
 
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-        deleted = false;
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
-
+    /**
+     * Mark entity as soft-deleted.
+     */
     public void softDelete() {
         this.deleted = true;
     }
 
+    /**
+     * Restore a soft-deleted entity.
+     */
     public void restore() {
         this.deleted = false;
+    }
+
+    /**
+     * Check if entity is soft-deleted.
+     */
+    public boolean isDeleted() {
+        return Boolean.TRUE.equals(this.deleted);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        BaseEntity that = (BaseEntity) o;
+        return id != null && Objects.equals(id, that.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
     }
 }

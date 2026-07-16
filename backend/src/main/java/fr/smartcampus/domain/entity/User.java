@@ -2,45 +2,42 @@ package fr.smartcampus.domain.entity;
 
 import fr.smartcampus.shared.enums.UserRole;
 import jakarta.persistence.*;
-import org.hibernate.annotations.SQLDelete;
-import org.hibernate.annotations.Where;
 import lombok.*;
+
 import java.time.LocalDateTime;
 
+/**
+ * User entity for authentication and authorization.
+ */
 @Entity
 @Table(name = "users")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@SQLDelete(sql = "UPDATE users SET deleted = true WHERE id = ?")
-@Where(clause = "deleted = false")
-@Builder
+@SuperBuilder
 public class User extends BaseEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false, unique = true, length = 100)
     private String username;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 200)
     private String password;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false, unique = true, length = 200)
     private String email;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 20)
     private UserRole role;
 
     @Builder.Default
     @Column(nullable = false)
-    private boolean enabled = true;
+    private Boolean enabled = true;
 
     @Builder.Default
     @Column(name = "failed_login_attempts", nullable = false)
-    private int failedLoginAttempts = 0;
+    private Integer failedLoginAttempts = 0;
 
     @Column(name = "account_locked_until")
     private LocalDateTime accountLockedUntil;
@@ -49,10 +46,16 @@ public class User extends BaseEntity {
     @JoinColumn(name = "enseignant_id")
     private Enseignant enseignant;
 
+    /**
+     * Check if account is locked due to failed login attempts.
+     */
     public boolean isAccountLocked() {
         return accountLockedUntil != null && LocalDateTime.now().isBefore(accountLockedUntil);
     }
 
+    /**
+     * Increment failed login attempts and lock account if threshold reached.
+     */
     public void incrementFailedLoginAttempts() {
         this.failedLoginAttempts++;
         if (this.failedLoginAttempts >= 5) {
@@ -60,8 +63,16 @@ public class User extends BaseEntity {
         }
     }
 
+    /**
+     * Reset failed login attempts and unlock account.
+     */
     public void resetFailedLoginAttempts() {
         this.failedLoginAttempts = 0;
         this.accountLockedUntil = null;
+    }
+
+    @Override
+    public String toString() {
+        return "User{id=" + getId() + ", username='" + username + "', role=" + role + "}";
     }
 }
