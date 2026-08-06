@@ -58,8 +58,8 @@ CREATE TABLE IF NOT EXISTS ai_citations (
 
 CREATE INDEX idx_ai_citations_msg ON ai_citations(message_id);
 
--- Prompt templates table
-CREATE TABLE IF NOT EXISTS ai_prompt_templates (
+-- Prompt templates table (AI Copilot model)
+CREATE TABLE IF NOT EXISTS ai_copilot_templates (
     id BIGSERIAL PRIMARY KEY,
     organization_id BIGINT,
     name VARCHAR(200) NOT NULL,
@@ -69,14 +69,15 @@ CREATE TABLE IF NOT EXISTS ai_prompt_templates (
     user_prompt_template TEXT,
     variables JSONB DEFAULT '{}',
     is_default BOOLEAN DEFAULT false,
-    version INTEGER DEFAULT 1,
+    version INTEGER NOT NULL DEFAULT 1,
+    version_col BIGINT NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    deleted BOOLEAN DEFAULT false
+    deleted BOOLEAN NOT NULL DEFAULT false
 );
 
-CREATE INDEX idx_ai_templates_org ON ai_prompt_templates(organization_id);
-CREATE INDEX idx_ai_templates_type ON ai_prompt_templates(copilot_type);
+CREATE INDEX idx_ai_copilot_templates_org ON ai_copilot_templates(organization_id);
+CREATE INDEX idx_ai_copilot_templates_type ON ai_copilot_templates(copilot_type);
 
 -- Token usage tracking
 CREATE TABLE IF NOT EXISTS ai_token_usage (
@@ -132,7 +133,7 @@ CREATE INDEX idx_ai_rate_org ON ai_rate_limits(organization_id);
 CREATE INDEX idx_ai_rate_window ON ai_rate_limits(window_start);
 
 -- Insert default prompt templates
-INSERT INTO ai_prompt_templates (name, description, copilot_type, system_prompt, user_prompt_template, is_default) VALUES
+INSERT INTO ai_copilot_templates (name, description, copilot_type, system_prompt, user_prompt_template, is_default) VALUES
 ('Student Copilot Default', 'Default student assistant prompt', 'student',
 'You are a helpful academic assistant for university students. Answer questions accurately based on the provided context. Always cite your sources when available. Be supportive and educational in your responses.',
 'Answer the following question using the provided context:\n\nContext:\n{context}\n\nQuestion: {question}',

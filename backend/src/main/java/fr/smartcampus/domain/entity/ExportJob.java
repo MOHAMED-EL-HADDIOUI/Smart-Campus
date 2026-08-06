@@ -47,7 +47,6 @@ public class ExportJob {
 
     private String filename;
 
-    @Lob
     private byte[] result;
 
     private String errorMessage;

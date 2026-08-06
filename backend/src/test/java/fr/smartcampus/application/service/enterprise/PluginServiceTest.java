@@ -42,7 +42,7 @@ class PluginServiceTest {
         return Plugin.builder()
                 .id(1L)
                 .name("Attendance Tracker")
-                .version("1.0.0")
+                .versionNumber("1.0.0")
                 .description("Tracks student attendance automatically")
                 .author("SmartCampus Team")
                 .type(PluginType.EXTENSION)
@@ -55,7 +55,7 @@ class PluginServiceTest {
     @Test
     @DisplayName("Should create plugin successfully")
     void create_shouldReturnSavedPlugin() {
-        Plugin plugin = Plugin.builder().name("New Plugin").version("1.0.0").type(PluginType.EXTENSION).build();
+        Plugin plugin = Plugin.builder().name("New Plugin").versionNumber("1.0.0").type(PluginType.EXTENSION).build();
         when(pluginRepository.existsByName("New Plugin")).thenReturn(false);
         when(pluginRepository.save(any(Plugin.class))).thenAnswer(inv -> {
             Plugin p = inv.getArgument(0);
@@ -76,7 +76,7 @@ class PluginServiceTest {
     @DisplayName("Should throw BadRequestException when creating plugin with duplicate name")
     void create_shouldThrowBadRequestWhenNameExists() {
         Plugin existing = createSamplePlugin();
-        Plugin newPlugin = Plugin.builder().name("Attendance Tracker").version("2.0.0").type(PluginType.EXTENSION).build();
+        Plugin newPlugin = Plugin.builder().name("Attendance Tracker").versionNumber("2.0.0").type(PluginType.EXTENSION).build();
         when(pluginRepository.existsByName("Attendance Tracker")).thenReturn(true);
 
         assertThatThrownBy(() -> pluginService.create(newPlugin))
@@ -103,7 +103,7 @@ class PluginServiceTest {
 
         assertThatThrownBy(() -> pluginService.getById(99L))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("Plugin");
+                .hasMessageContaining("Plugin not found with id");
     }
 
     @Test
@@ -122,7 +122,7 @@ class PluginServiceTest {
     @DisplayName("Should return paginated plugins")
     void getAll_shouldReturnPaginatedPlugins() {
         Plugin p1 = createSamplePlugin();
-        Plugin p2 = Plugin.builder().id(2L).name("Grade Analyzer").version("1.0.0").type(PluginType.WIDGET).status(PluginStatus.ACTIVE).installCount(50L).rating(4.0).build();
+        Plugin p2 = Plugin.builder().id(2L).name("Grade Analyzer").versionNumber("1.0.0").type(PluginType.WIDGET).status(PluginStatus.ACTIVE).installCount(50L).rating(4.0).build();
         Pageable pageable = PageRequest.of(0, 10);
         Page<Plugin> page = new PageImpl<>(List.of(p1, p2), pageable, 2);
 
@@ -140,7 +140,7 @@ class PluginServiceTest {
         Plugin existing = createSamplePlugin();
         Plugin updated = Plugin.builder()
                 .name("Attendance Tracker Pro")
-                .version("2.0.0")
+                .versionNumber("2.0.0")
                 .description("Enhanced attendance tracking")
                 .author("SmartCampus Team")
                 .type(PluginType.EXTENSION)
@@ -153,7 +153,7 @@ class PluginServiceTest {
         Plugin result = pluginService.update(1L, updated);
 
         assertThat(result.getName()).isEqualTo("Attendance Tracker Pro");
-        assertThat(result.getVersion()).isEqualTo("2.0.0");
+        assertThat(result.getVersionNumber()).isEqualTo("2.0.0");
         verify(pluginRepository).save(any(Plugin.class));
     }
 

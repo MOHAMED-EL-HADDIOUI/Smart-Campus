@@ -74,7 +74,7 @@ class ComplianceServiceTest {
                 .id(1L)
                 .name("GDPR")
                 .description("General Data Protection Regulation")
-                .version("2024")
+                .standardVersion("2024")
                 .status(ComplianceStatus.ACTIVE)
                 .tenantId(1L)
                 .build();
@@ -202,7 +202,11 @@ class ComplianceServiceTest {
                 .tenantId(1L)
                 .build();
 
-        when(controlRepository.findByTenantId(1L, PageRequest.of(0, 1000)))
+        when(controlRepository.countByTenantIdAndStatus(1L, ControlStatus.COMPLIANT)).thenReturn(1L);
+        when(controlRepository.countByTenantIdAndStatus(1L, ControlStatus.NON_COMPLIANT)).thenReturn(0L);
+        when(controlRepository.countByTenantIdAndStatus(1L, ControlStatus.PARTIAL)).thenReturn(0L);
+        when(controlRepository.countByTenantIdAndStatus(1L, ControlStatus.NOT_ASSESSED)).thenReturn(0L);
+        when(controlRepository.findByTenantId(1L, PageRequest.of(0, 1)))
                 .thenReturn(new PageImpl<>(List.of(control)));
 
         List<ComplianceControl> result = complianceService.getControlsByTenant(1L);
@@ -257,19 +261,19 @@ class ComplianceServiceTest {
     void getComplianceDashboard_shouldReturnDashboardMap() {
         ComplianceAssessment assessment = createSampleAssessment();
 
-        when(assessmentRepository.findByTenantId(1L, PageRequest.of(0, 100)))
-                .thenReturn(new PageImpl<>(List.of(assessment)));
+        when(assessmentRepository.countByTenantIdAndStatus(1L, AssessmentStatus.COMPLETED)).thenReturn(1L);
+        when(assessmentRepository.countByTenantIdAndStatus(1L, AssessmentStatus.IN_PROGRESS)).thenReturn(0L);
         when(assessmentRepository.getAverageScoreByTenantId(1L)).thenReturn(85.0);
-        when(controlRepository.findByTenantId(1L, PageRequest.of(0, 10000)))
-                .thenReturn(new PageImpl<>(List.of()));
         when(controlRepository.countByTenantIdAndStatus(1L, ControlStatus.COMPLIANT)).thenReturn(0L);
         when(controlRepository.countByTenantIdAndStatus(1L, ControlStatus.NON_COMPLIANT)).thenReturn(0L);
+        when(controlRepository.countByTenantIdAndStatus(1L, ControlStatus.PARTIAL)).thenReturn(0L);
+        when(controlRepository.countByTenantIdAndStatus(1L, ControlStatus.NOT_ASSESSED)).thenReturn(0L);
 
         Map<String, Object> dashboard = complianceService.getComplianceDashboard(1L);
 
         assertThat(dashboard).containsKey("totalAssessments");
         assertThat(dashboard).containsKey("completedAssessments");
         assertThat(dashboard).containsKey("averageScore");
-        assertThat(dashboard.get("totalAssessments")).isEqualTo(1);
+        assertThat(dashboard.get("totalAssessments")).isEqualTo(1L);
     }
 }

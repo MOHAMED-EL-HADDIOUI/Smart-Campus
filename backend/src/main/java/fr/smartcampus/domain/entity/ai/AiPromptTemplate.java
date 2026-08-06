@@ -3,20 +3,22 @@ package fr.smartcampus.domain.entity.ai;
 import fr.smartcampus.domain.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.Where;
-import org.hibernate.type.JdbcTypeCode;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.util.Map;
 
 @Entity
-@Table(name = "ai_prompt_templates")
+@Table(name = "ai_copilot_templates")
+@AttributeOverride(name = "version", column = @Column(name = "version_col"))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
-@SQLDelete(sql = "UPDATE ai_prompt_templates SET deleted = true WHERE id = ?")
+@SuperBuilder
+@SQLDelete(sql = "UPDATE ai_copilot_templates SET deleted = true WHERE id = ?")
 @Where(clause = "deleted = false")
 public class AiPromptTemplate extends BaseEntity {
 
@@ -47,9 +49,9 @@ public class AiPromptTemplate extends BaseEntity {
     @Builder.Default
     private boolean isDefault = false;
 
-    @Column(nullable = false)
+    @Column(name = "version", nullable = false)
     @Builder.Default
-    private Integer version = 1;
+    private Integer templateVersion = 1;
 
     public String renderSystemPrompt(Map<String, String> vars) {
         String result = systemPrompt;

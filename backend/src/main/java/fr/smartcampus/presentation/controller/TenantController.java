@@ -211,8 +211,10 @@ public class TenantController extends BaseApiController {
                 .domain(t.getDomain())
                 .logoUrl(t.getLogoUrl())
                 .isActive(t.isActive())
-                .createdAt(t.getCreatedAt())
-                .updatedAt(t.getUpdatedAt())
+                .createdAt(t.getCreatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(t.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(t.getUpdatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(t.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 
@@ -223,8 +225,10 @@ public class TenantController extends BaseApiController {
                 .address(c.getAddress())
                 .city(c.getCity())
                 .tenantId(c.getTenantId())
-                .createdAt(c.getCreatedAt())
-                .updatedAt(c.getUpdatedAt())
+                .createdAt(c.getCreatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(c.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(c.getUpdatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(c.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 
@@ -234,8 +238,10 @@ public class TenantController extends BaseApiController {
                 .name(f.getName())
                 .code(f.getCode())
                 .campusId(f.getCampusId())
-                .createdAt(f.getCreatedAt())
-                .updatedAt(f.getUpdatedAt())
+                .createdAt(f.getCreatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(f.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(f.getUpdatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(f.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 }

@@ -5,7 +5,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.smartcampus.domain.entity.*;
 import fr.smartcampus.infrastructure.persistence.repository.*;
 import fr.smartcampus.shared.enums.*;
+import fr.smartcampus.shared.exception.InvalidWebhookSignatureException;
 import fr.smartcampus.shared.exception.ResourceNotFoundException;
+import fr.smartcampus.shared.security.WebhookSignatureVerifier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
@@ -92,10 +94,69 @@ public class AutomationService {
         return trigger;
     }
 
+    /**
+     * Handles an inbound webhook. The raw request body is verified against the
+     * trigger's configured {@code webhookSecret} using an HMAC-SHA256 signature
+     * (header {@code X-Webhook-Signature}). Requests without a valid signature
+     * are rejected with 401.
+     */
     @Transactional
-    public Map<String, Object> handleWebhook(String webhookId, Map<String, Object> payload) {
+    public Map<String, Object> handleWebhook(String webhookId, String rawBody, String signature) {
         log.info("Received webhook: {}", webhookId);
 
+        if (rawBody == null || signature == null || signature.isBlank()) {
+            throw new InvalidWebhookSignatureException("Missing webhook signature");
+        }
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("received", true);
+        result.put("timestamp", LocalDateTime.now().toString());
+
+        List<AutomationTrigger> webhookTriggers = automationTriggerRepository.findByType(TriggerType.WEBHOOK);
+        boolean verified = false;
+        boolean triggered = false;
+
+        for (AutomationTrigger trigger : webhookTriggers) {
+            try {
+                Map<String, Object> config = objectMapper.readValue(
+                        trigger.getConfig(), new TypeReference<>() {});
+                String configuredWebhookId = (String) config.get("webhookId");
+                String configuredSecret = (String) config.get("webhookSecret");
+
+                if (webhookId.equals(configuredWebhookId)) {
+                    // SECURITY: only a request carrying the correct HMAC of the raw
+                    // body is allowed to trigger the workflow.
+                    if (configuredSecret == null || !WebhookSignatureVerifier.isValid(configuredSecret, rawBody, signature)) {
+                        throw new InvalidWebhookSignatureException("Invalid webhook signature for " + webhookId);
+                    }
+                    verified = true;
+
+                    Map<String, Object> payload = objectMapper.readValue(rawBody, new TypeReference<>() {});
+                    executeWorkflow(trigger.getWorkflowId(), payload);
+                    triggered = true;
+                    result.put("triggered", true);
+                    result.put("workflowId", trigger.getWorkflowId());
+                }
+            } catch (InvalidWebhookSignatureException e) {
+                throw e;
+            } catch (Exception e) {
+                log.error("Failed to process webhook trigger {}: {}", trigger.getId(), e.getMessage());
+            }
+        }
+
+        if (!verified) {
+            throw new InvalidWebhookSignatureException("No webhook trigger found or signature invalid");
+        }
+
+        result.put("triggered", triggered);
+        return result;
+    }
+
+    /**
+     * Kept for internal tests / trigger simulation with an authenticated caller.
+     */
+    @Transactional
+    public Map<String, Object> simulateWebhook(String webhookId, Map<String, Object> payload) {
         Map<String, Object> result = new HashMap<>();
         result.put("received", true);
         result.put("timestamp", LocalDateTime.now().toString());

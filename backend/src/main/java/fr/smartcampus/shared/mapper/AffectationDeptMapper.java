@@ -7,6 +7,10 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+
 @Mapper(componentModel = "spring")
 public interface AffectationDeptMapper {
 
@@ -27,4 +31,14 @@ public interface AffectationDeptMapper {
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     void updateEntityFromRequest(AffectationDeptRequest request, @MappingTarget AffectationDept affectationDept);
+
+    /**
+     * Convert Instant to LocalDateTime for response DTO.
+     */
+    default LocalDateTime instantToLocalDateTime(Instant instant) {
+        if (instant == null) {
+            return null;
+        }
+        return LocalDateTime.ofInstant(instant, ZoneId.systemDefault());
+    }
 }

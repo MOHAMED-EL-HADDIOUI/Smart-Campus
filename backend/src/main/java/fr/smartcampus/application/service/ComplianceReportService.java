@@ -65,7 +65,7 @@ public class ComplianceReportService {
         report.put("standard", Map.of(
                 "id", standard.getId(),
                 "name", standard.getName(),
-                "version", standard.getVersion(),
+                "version", standard.getStandardVersion(),
                 "description", standard.getDescription()
         ));
 

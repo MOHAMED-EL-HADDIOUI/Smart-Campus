@@ -1,6 +1,7 @@
 package fr.smartcampus.infrastructure.cache;
 
 import com.github.benmanes.caffeine.cache.Caffeine;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.cache.caffeine.CaffeineCacheManager;
@@ -18,7 +19,11 @@ public class CachingConfig {
         CaffeineCacheManager cacheManager = new CaffeineCacheManager(
                 "departments", "filieres", "modules", "enseignants",
                 "anneesUniversitaires", "coordinations", "reunionsAnnuelles",
-                "periodesEnseignement"
+                "periodesEnseignement", "grades", "students", "users",
+                "searchResults", "dashboardStats",
+                "examAttendances", "examMarks", "exams", "examSessions",
+                "elements", "etapes", "diplomes", "activites",
+                "affectationDepts", "affectationEnseignements"
         );
         cacheManager.setCaffeine(Caffeine.newBuilder()
                 .initialCapacity(10)

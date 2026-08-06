@@ -45,6 +45,7 @@ class AuthServiceTest {
     @Mock private JwtTokenProvider jwtTokenProvider;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private EmailService emailService;
+    @Mock private fr.smartcampus.infrastructure.security.PasswordPolicy passwordPolicy;
 
     @Captor private ArgumentCaptor<User> userCaptor;
 
@@ -56,7 +57,7 @@ class AuthServiceTest {
         authService = new AuthService(
                 authenticationManager, userRepository, enseignantRepository,
                 passwordResetTokenRepository, refreshTokenRepository,
-                tokenBlacklistRepository, jwtTokenProvider, passwordEncoder, emailService
+                tokenBlacklistRepository, jwtTokenProvider, passwordEncoder, emailService, passwordPolicy
         );
 
         testUser = User.builder()

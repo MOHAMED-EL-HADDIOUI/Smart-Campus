@@ -4,6 +4,8 @@ import fr.smartcampus.domain.entity.AnneeUniversitaire;
 import org.hibernate.annotations.Where;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
@@ -13,5 +15,6 @@ import java.util.Optional;
 public interface AnneeUniversitaireRepository extends JpaRepository<AnneeUniversitaire, Long> {
 
     @EntityGraph(attributePaths = {"affectationEnseignements.enseignant", "affectationEnseignements.activitePedagogique"})
-    Optional<AnneeUniversitaire> findByIdWithAffectations(Long id);
+    @Query("SELECT a FROM AnneeUniversitaire a WHERE a.id = :id")
+    Optional<AnneeUniversitaire> findByIdWithAffectations(@Param("id") Long id);
 }

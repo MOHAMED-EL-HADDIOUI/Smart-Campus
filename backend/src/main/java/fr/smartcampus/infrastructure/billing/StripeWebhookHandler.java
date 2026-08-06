@@ -1,6 +1,7 @@
 package fr.smartcampus.infrastructure.billing;
 
 import com.stripe.model.*;
+import com.stripe.model.checkout.Session;
 import com.stripe.net.Webhook;
 import com.stripe.exception.SignatureVerificationException;
 import fr.smartcampus.application.service.billing.BillingService;

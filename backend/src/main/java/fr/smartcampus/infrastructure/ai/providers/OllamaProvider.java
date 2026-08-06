@@ -1,5 +1,6 @@
 package fr.smartcampus.infrastructure.ai.providers;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -28,7 +29,7 @@ public class OllamaProvider implements LLMProvider {
     private String defaultModel;
 
     private final HttpClient httpClient = HttpClient.newHttpClient();
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private static final ObjectMapper objectMapper = new ObjectMapper();
     private boolean available = false;
 
     @PostConstruct
@@ -140,11 +141,12 @@ public class OllamaProvider implements LLMProvider {
                         response.body().forEach(line -> {
                             if (line.isBlank()) return;
                             try {
-                                String content = extractJsonField(line, "content");
+                                JsonNode chunk = objectMapper.readTree(line);
+                                String content = chunk.path("message").path("content").asText(null);
                                 if (content != null) {
                                     publisher.submit(new ChatChunk(content, defaultModel));
                                 }
-                                if (line.contains("\"done\":true")) {
+                                if (chunk.path("done").asBoolean(false)) {
                                     publisher.close();
                                 }
                             } catch (Exception e) {
@@ -169,43 +171,28 @@ public class OllamaProvider implements LLMProvider {
     }
 
     private ChatResponse parseChatResponse(String body) {
-        String content = extractJsonField(body, "content");
-        int promptTokens = extractInt(body, "prompt_eval_count");
-        int completionTokens = extractInt(body, "eval_count");
-        return new ChatResponse(content != null ? content : "", promptTokens, completionTokens, defaultModel);
+        try {
+            JsonNode root = objectMapper.readTree(body);
+            String content = root.path("message").path("content").asText("");
+            int promptTokens = root.path("prompt_eval_count").asInt(0);
+            int completionTokens = root.path("eval_count").asInt(0);
+            return new ChatResponse(content, promptTokens, completionTokens, defaultModel);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to parse Ollama chat response", e);
+        }
     }
 
     private float[] parseEmbedding(String body) {
-        int start = body.indexOf("[");
-        int end = body.indexOf("]") + 1;
-        String values = body.substring(start, end).replaceAll("[\\s\\[\\]]", "");
-        String[] parts = values.split(",");
-        float[] result = new float[parts.length];
-        for (int i = 0; i < parts.length; i++) {
-            result[i] = Float.parseFloat(parts[i].trim());
-        }
-        return result;
-    }
-
-    private String extractJsonField(String json, String field) {
-        int idx = json.indexOf("\"" + field + "\":");
-        if (idx == -1) return null;
-        int start = idx + field.length() + 3;
-        int end = json.indexOf("\"", start);
-        if (end <= start) return null;
-        return json.substring(start, end).replace("\\n", "\n");
-    }
-
-    private int extractInt(String body, String key) {
-        int idx = body.indexOf("\"" + key + "\":");
-        if (idx == -1) return 0;
-        int start = idx + key.length() + 3;
-        int end = start;
-        while (end < body.length() && Character.isDigit(body.charAt(end))) end++;
         try {
-            return Integer.parseInt(body.substring(start, end));
-        } catch (NumberFormatException e) {
-            return 0;
+            JsonNode root = objectMapper.readTree(body);
+            JsonNode embedding = root.path("embedding");
+            float[] result = new float[embedding.size()];
+            for (int i = 0; i < embedding.size(); i++) {
+                result[i] = embedding.get(i).floatValue();
+            }
+            return result;
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to parse Ollama embedding response", e);
         }
     }
 }

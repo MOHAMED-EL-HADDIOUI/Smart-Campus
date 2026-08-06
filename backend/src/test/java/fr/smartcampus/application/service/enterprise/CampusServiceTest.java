@@ -85,7 +85,6 @@ class CampusServiceTest {
     @DisplayName("Should soft delete campus")
     void delete_shouldSoftDeleteCampus() {
         Campus campus = createSampleCampus();
-        when(campusRepository.findById(1L)).thenReturn(Optional.of(campus));
         when(campusRepository.save(any(Campus.class))).thenAnswer(inv -> inv.getArgument(0));
 
         campus.softDelete();
@@ -146,7 +145,6 @@ class CampusServiceTest {
     @DisplayName("Should update campus name")
     void update_shouldUpdateCampusName() {
         Campus campus = createSampleCampus();
-        when(campusRepository.findById(1L)).thenReturn(Optional.of(campus));
         when(campusRepository.save(any(Campus.class))).thenAnswer(inv -> inv.getArgument(0));
 
         campus.setName("Campus Nouveau");

@@ -4,16 +4,17 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.Where;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 
 @Entity
 @Table(name = "ai_prompt_templates")
-@AttributeOverride(name = "optimisticLockVersion", column = @Column(name = "version_col"))
+@AttributeOverride(name = "version", column = @Column(name = "version_col"))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @SQLDelete(sql = "UPDATE ai_prompt_templates SET deleted = true WHERE id = ?")
 @Where(clause = "deleted = false")
-@Builder
+@SuperBuilder
 public class PromptTemplate extends BaseEntity {
 
     @Id
@@ -32,9 +33,9 @@ public class PromptTemplate extends BaseEntity {
     @Column(columnDefinition = "TEXT")
     private String variables;
 
-    @Column(length = 20)
+    @Column(name = "version", length = 20)
     @Builder.Default
-    private String version = "1.0";
+    private String templateVersion = "1.0";
 
     @Column(name = "is_public")
     @Builder.Default

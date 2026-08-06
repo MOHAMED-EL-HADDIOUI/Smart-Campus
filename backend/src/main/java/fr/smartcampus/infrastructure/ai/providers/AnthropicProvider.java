@@ -1,5 +1,6 @@
 package fr.smartcampus.infrastructure.ai.providers;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -28,7 +29,7 @@ public class AnthropicProvider implements LLMProvider {
     private String defaultModel;
 
     private final HttpClient httpClient = HttpClient.newHttpClient();
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private static final ObjectMapper objectMapper = new ObjectMapper();
     private boolean available = false;
 
     @PostConstruct
@@ -129,12 +130,14 @@ public class AnthropicProvider implements LLMProvider {
                             if (line.startsWith("data: ")) {
                                 String data = line.substring(6).trim();
                                 try {
-                                    if (data.contains("\"type\":\"content_block_delta\"")) {
-                                        String delta = extractJsonField(data, "text");
+                                    JsonNode chunk = objectMapper.readTree(data);
+                                    String type = chunk.path("type").asText("");
+                                    if ("content_block_delta".equals(type)) {
+                                        String delta = chunk.path("delta").path("text").asText(null);
                                         if (delta != null) {
                                             publisher.submit(new ChatChunk(delta, defaultModel));
                                         }
-                                    } else if (data.contains("\"type\":\"message_stop\"")) {
+                                    } else if ("message_stop".equals(type)) {
                                         publisher.close();
                                     }
                                 } catch (Exception e) {
@@ -160,39 +163,18 @@ public class AnthropicProvider implements LLMProvider {
     }
 
     private ChatResponse parseChatResponse(String body) {
-        String content = "";
-        int idx = body.indexOf("\"text\":\"");
-        if (idx != -1) {
-            int start = idx + 8;
-            int end = body.indexOf("\"", start);
-            content = body.substring(start, end).replace("\\n", "\n");
-        }
-
-        int promptTokens = extractInt(body, "input_tokens");
-        int completionTokens = extractInt(body, "output_tokens");
-
-        return new ChatResponse(content, promptTokens, completionTokens, defaultModel);
-    }
-
-    private String extractJsonField(String json, String field) {
-        int idx = json.indexOf("\"" + field + "\":");
-        if (idx == -1) return null;
-        int start = idx + field.length() + 3;
-        int end = json.indexOf("\"", start);
-        if (end <= start) return "";
-        return json.substring(start, end).replace("\\n", "\n");
-    }
-
-    private int extractInt(String body, String key) {
-        int idx = body.indexOf("\"" + key + "\":");
-        if (idx == -1) return 0;
-        int start = idx + key.length() + 3;
-        int end = start;
-        while (end < body.length() && Character.isDigit(body.charAt(end))) end++;
         try {
-            return Integer.parseInt(body.substring(start, end));
-        } catch (NumberFormatException e) {
-            return 0;
+            JsonNode root = objectMapper.readTree(body);
+            String content = "";
+            JsonNode contentArray = root.path("content");
+            if (contentArray.isArray() && contentArray.size() > 0) {
+                content = contentArray.get(0).path("text").asText("");
+            }
+            int promptTokens = root.path("usage").path("input_tokens").asInt(0);
+            int completionTokens = root.path("usage").path("output_tokens").asInt(0);
+            return new ChatResponse(content, promptTokens, completionTokens, defaultModel);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to parse Anthropic chat response", e);
         }
     }
 }

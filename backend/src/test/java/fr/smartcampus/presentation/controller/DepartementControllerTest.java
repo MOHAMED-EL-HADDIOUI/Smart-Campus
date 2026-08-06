@@ -4,13 +4,18 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.smartcampus.application.service.DepartementService;
 import fr.smartcampus.domain.entity.Departement;
 import fr.smartcampus.infrastructure.security.JwtAuthenticationFilter;
+import fr.smartcampus.infrastructure.security.RateLimitFilter;
+import fr.smartcampus.infrastructure.security.SecurityConfig;
 import fr.smartcampus.shared.dto.request.DepartementRequest;
 import fr.smartcampus.shared.exception.ResourceNotFoundException;
 import fr.smartcampus.shared.dto.PaginatedResponse;
+import jakarta.servlet.FilterChain;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -21,11 +26,13 @@ import java.util.List;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(DepartementController.class)
+@Import(SecurityConfig.class)
 class DepartementControllerTest {
 
     @Autowired
@@ -41,10 +48,27 @@ class DepartementControllerTest {
     private JwtAuthenticationFilter jwtAuthenticationFilter;
 
     @MockBean
+    private RateLimitFilter rateLimitFilter;
+
+    @MockBean
     private fr.smartcampus.infrastructure.idempotency.IdempotencyService idempotencyService;
 
     @MockBean
     private fr.smartcampus.infrastructure.logging.StructuredLogger structuredLogger;
+
+    @BeforeEach
+    void passThroughFilters() throws Exception {
+        doAnswer(invocation -> {
+            FilterChain chain = invocation.getArgument(2);
+            chain.doFilter(invocation.getArgument(0), invocation.getArgument(1));
+            return null;
+        }).when(jwtAuthenticationFilter).doFilter(any(), any(), any());
+        doAnswer(invocation -> {
+            FilterChain chain = invocation.getArgument(2);
+            chain.doFilter(invocation.getArgument(0), invocation.getArgument(1));
+            return null;
+        }).when(rateLimitFilter).doFilter(any(), any(), any());
+    }
 
     @Test
     @WithMockUser(roles = {"ADMIN"})
@@ -56,7 +80,7 @@ class DepartementControllerTest {
 
         when(departementService.getAll(any(Pageable.class))).thenReturn(response);
 
-        mockMvc.perform(get("/api/departements")
+        mockMvc.perform(get("/v1/departements")
                         .param("page", "0")
                         .param("size", "20"))
                 .andExpect(status().isOk())
@@ -74,7 +98,7 @@ class DepartementControllerTest {
 
         when(departementService.create(any(Departement.class))).thenReturn(created);
 
-        mockMvc.perform(post("/api/departements")
+        mockMvc.perform(post("/v1/departements")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -89,7 +113,7 @@ class DepartementControllerTest {
 
         when(departementService.getById(1L)).thenReturn(departement);
 
-        mockMvc.perform(get("/api/departements/1"))
+        mockMvc.perform(get("/v1/departements/1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id", is(1)))
                 .andExpect(jsonPath("$.nom", is("Informatique")));
@@ -101,7 +125,7 @@ class DepartementControllerTest {
         when(departementService.getById(99L))
                 .thenThrow(new ResourceNotFoundException("Departement", 99L));
 
-        mockMvc.perform(get("/api/departements/99"))
+        mockMvc.perform(get("/v1/departements/99"))
                 .andExpect(status().isNotFound());
     }
 
@@ -110,7 +134,7 @@ class DepartementControllerTest {
     void create_shouldReturn400WhenNameIsBlank() throws Exception {
         DepartementRequest request = DepartementRequest.builder().nom("").build();
 
-        mockMvc.perform(post("/api/departements")
+        mockMvc.perform(post("/v1/departements")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
@@ -119,7 +143,7 @@ class DepartementControllerTest {
     @Test
     @WithMockUser(roles = {"ADMIN"})
     void delete_shouldReturn204() throws Exception {
-        mockMvc.perform(delete("/api/departements/1"))
+        mockMvc.perform(delete("/v1/departements/1"))
                 .andExpect(status().isNoContent());
     }
 }

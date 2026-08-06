@@ -1,6 +1,5 @@
 package fr.smartcampus.presentation.dto.auth;
 
-import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -10,6 +9,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class RefreshTokenRequest {
 
-    @NotBlank(message = "Refresh token is required")
+    // Optional: the refresh token may also be supplied via the HttpOnly
+    // "sc_refresh" cookie (web clients). The cookie takes precedence when
+    // this field is blank.
     private String refreshToken;
 }

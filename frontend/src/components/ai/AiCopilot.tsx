@@ -48,14 +48,14 @@ interface AiCopilotProps {
 
 const AiCopilot: React.FC<AiCopilotProps> = ({
   copilotType,
-  organizationId,
+  organizationId: _organizationId,
   onSendMessage,
   onFeedback,
 }) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [conversationId, setConversationId] = useState<string | undefined>();
+  const [conversationId, _setConversationId] = useState<string | undefined>();
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {

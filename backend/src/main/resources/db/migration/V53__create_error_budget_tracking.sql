@@ -5,7 +5,7 @@ CREATE TABLE error_budget_records (
     remaining_budget DOUBLE PRECISION NOT NULL,
     burn_rate DOUBLE PRECISION,
     recorded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    window VARCHAR(20) NOT NULL,
+    "window" VARCHAR(20) NOT NULL,
     CONSTRAINT fk_budget_slo FOREIGN KEY (slo_id) REFERENCES service_level_objectives(id)
 );
 

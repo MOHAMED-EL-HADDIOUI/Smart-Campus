@@ -9,17 +9,18 @@ spring:
       max-file-size: 10MB
       max-request-size: 10MB
 
-  # PostgreSQL Configuration
+  # PostgreSQL Configuration - ALL SECRETS FROM ENVIRONMENT VARIABLES
   datasource:
-    url: jdbc:postgresql://localhost:5433/smartcampus
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/smartcampus}
     username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:ride_QAZe%24js}
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 20
       minimum-idle: 5
       idle-timeout: 300000
       max-lifetime: 1200000
+      connection-timeout: 20000
 
   # JPA Configuration
   jpa:
@@ -29,15 +30,15 @@ spring:
     open-in-view: false
     properties:
       hibernate:
-        format_sql: true
+        format_sql: false
         dialect: org.hibernate.dialect.PostgreSQLDialect
         jdbc:
           time_zone: UTC
 
   # Mail Configuration
   mail:
-    host: smtp.gmail.com
-    port: 587
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
     username: ${MAIL_USERNAME}
     password: ${MAIL_PASSWORD}
     properties:
@@ -55,25 +56,32 @@ spring:
     baseline-version: 0
     out-of-order: false
 
-# JWT Configuration
+# JWT Configuration - NO DEFAULTS, ENVIRONMENT REQUIRED
 app:
   jwt:
-    secret: ${JWT_SECRET:${random.base64(64)}}
+    secret: ${JWT_SECRET}
     expiration-ms: ${JWT_EXPIRATION:86400000}
     refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION:604800000}
     rotation:
       legacy-secrets: ${JWT_LEGACY_SECRETS:}
   file:
-    upload-dir: ./uploads
+    upload-dir: ${UPLOAD_DIR:./uploads}
     max-size: 10MB
     allowed-types: image/jpeg,image/png,image/gif,application/pdf
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      api-url: ${OPENAI_API_URL:https://api.openai.com/v1}
+      default-model: ${OPENAI_DEFAULT_MODEL:gpt-4o-mini}
 
-# Management (Actuator)
+# Management (Actuator) - SECURE CONFIGURATION
 management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics,prometheus
+        include: health,info
   endpoint:
     health:
       show-details: when_authorized
@@ -100,11 +108,11 @@ server:
   servlet:
     context-path: /api
 
-# Logging
+# Logging - PRODUCTION SAFE (no sensitive data)
 logging:
   level:
     root: INFO
-    fr.smartcampus: DEBUG
-    org.springframework.security: DEBUG
+    fr.smartcampus: INFO
+    org.springframework.security: WARN
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"

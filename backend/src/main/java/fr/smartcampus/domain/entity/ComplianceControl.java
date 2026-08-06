@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.Where;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 
 @Entity
 @Table(name = "compliance_controls")
@@ -13,7 +14,7 @@ import lombok.*;
 @AllArgsConstructor
 @SQLDelete(sql = "UPDATE compliance_controls SET deleted = true WHERE id = ?")
 @Where(clause = "deleted = false")
-@Builder
+@SuperBuilder
 public class ComplianceControl extends BaseEntity {
 
     @Id

@@ -21,13 +21,15 @@ export default function SettingsPage() {
   const { user } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
 
-  const handleClearCache = () => {
-    const accessToken = localStorage.getItem('accessToken');
-    const refreshToken = localStorage.getItem('refreshToken');
-    localStorage.clear();
-    if (accessToken) localStorage.setItem('accessToken', accessToken);
-    if (refreshToken) localStorage.setItem('refreshToken', refreshToken);
-    enqueueSnackbar('Cache cleared successfully', { variant: 'success' });
+const handleClearCache = () => {
+    // Tokens are kept in memory only (see tokenStore) - they are not stored in
+    // localStorage, so clearing storage cannot invalidate the session. Clearing
+    // only wipes non-auth cached data; the session continues until logout.
+    Object.keys(localStorage)
+      .filter((key) => !key.startsWith('sc_'))
+      .forEach((key) => localStorage.removeItem(key));
+    sessionStorage.clear();
+    enqueueSnackbar('Cache cleared', { variant: 'success' });
   };
 
   return (

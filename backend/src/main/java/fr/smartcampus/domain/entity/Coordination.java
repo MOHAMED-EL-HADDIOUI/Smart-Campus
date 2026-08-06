@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.Where;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDate;
 
@@ -14,7 +15,7 @@ import java.time.LocalDate;
 @AllArgsConstructor
 @SQLDelete(sql = "UPDATE coordination SET deleted = true WHERE id = ?")
 @Where(clause = "deleted = false")
-@Builder
+@SuperBuilder
 public class Coordination extends BaseEntity {
 
     @Id

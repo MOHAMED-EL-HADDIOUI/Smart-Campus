@@ -122,9 +122,10 @@ class ElementDeModuleServiceTest {
 
         when(elementDeModuleRepository.findById(1L)).thenReturn(Optional.of(element));
 
-        elementDeModuleService.delete(1L);
+elementDeModuleService.delete(1L);
 
-        verify(elementDeModuleRepository).delete(element);
+        assertThat(element.isDeleted()).isTrue();
+        verify(elementDeModuleRepository).save(element);
     }
 }
 

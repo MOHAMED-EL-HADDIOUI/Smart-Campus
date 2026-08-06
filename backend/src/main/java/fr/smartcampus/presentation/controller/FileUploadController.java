@@ -20,7 +20,6 @@ import java.io.IOException;
 import java.net.MalformedURLException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.Paths;
 
 import fr.smartcampus.shared.exception.BadRequestException;
 import org.springframework.beans.factory.annotation.Value;
@@ -65,6 +64,7 @@ public class FileUploadController {
     }
 
     @GetMapping("/{directory}/{filename}")
+    @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Serve a file")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "File returned successfully"),

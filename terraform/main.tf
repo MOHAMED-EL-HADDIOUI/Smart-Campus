@@ -1,53 +1,3 @@
-terraform {
-  required_version = ">= 1.0"
-  
-  required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = "~> 5.0"
-    }
-    kubernetes = {
-      source  = "hashicorp/kubernetes"
-      version = "~> 2.23"
-    }
-    helm = {
-      source  = "hashicorp/helm"
-      version = "~> 2.11"
-    }
-  }
-}
-
-# Configure the AWS Provider
-provider "aws" {
-  region = var.aws_region
-}
-
-# Configure the Kubernetes Provider
-provider "kubernetes" {
-  host                   = module.eks.cluster_endpoint
-  cluster_ca_certificate = base64decode(module.eks.cluster_ca_certificate)
-  
-  exec {
-    api_version = "client.authentication.k8s.io/v1beta1"
-    command     = "aws"
-    args        = ["eks", "get-token", "--cluster-name", module.eks.cluster_name]
-  }
-}
-
-# Configure the Helm Provider
-provider "helm" {
-  kubernetes {
-    host                   = module.eks.cluster_endpoint
-    cluster_ca_certificate = base64decode(module.eks.cluster_ca_certificate)
-    
-    exec {
-      api_version = "client.authentication.k8s.io/v1beta1"
-      command     = "aws"
-      args        = ["eks", "get-token", "--cluster-name", module.eks.cluster_name]
-    }
-  }
-}
-
 # VPC Module
 module "vpc" {
   source  = "terraform-aws-modules/vpc/aws"
@@ -93,8 +43,11 @@ module "eks" {
   vpc_id     = module.vpc.vpc_id
   subnet_ids = module.vpc.private_subnets
 
-  cluster_endpoint_public_access  = true
-  cluster_endpoint_private_access = true
+  # SECURITY: Public cluster endpoint only in dev, restricted to configured
+  # CIDRs; private access always enabled. Production is private-only.
+  cluster_endpoint_public_access       = var.environment == "dev" ? true : false
+  cluster_endpoint_public_access_cidrs = var.cluster_endpoint_public_access_cidrs
+  cluster_endpoint_private_access      = true
 
   # Manage aws-auth configmap
   manage_aws_auth_configmap = true
@@ -179,15 +132,22 @@ resource "aws_db_instance" "postgres" {
 }
 
 # ElastiCache Redis
-resource "aws_elasticache_cluster" "redis" {
-  cluster_id           = "${var.project_name}-redis-${var.environment}"
-  engine               = "redis"
-  node_type            = var.redis_node_type
-  num_cache_nodes      = 1
-  parameter_group_name = "default.redis7"
-  port                 = 6379
-  security_group_ids   = [aws_security_group.redis.id]
-  subnet_group_name    = aws_elasticache_subnet_group.redis.name
+resource "aws_elasticache_replication_group" "redis" {
+  replication_group_id     = "${var.project_name}-redis-${var.environment}"
+  description              = "Redis replication group for ${var.project_name}-${var.environment}"
+  engine                   = "redis"
+  engine_version           = "7.0"
+  node_type                = var.redis_node_type
+  num_cache_clusters       = 1
+  parameter_group_name     = "default.redis7"
+  port                     = 6379
+  security_group_ids       = [aws_security_group.redis.id]
+  subnet_group_name        = aws_elasticache_subnet_group.redis.name
+
+  # SECURITY: encrypt data at rest and in transit, require AUTH token.
+  at_rest_encryption_enabled = true
+  transit_encryption_enabled = true
+  auth_token                 = var.redis_auth_token
 
   tags = {
     Environment = var.environment
@@ -381,15 +341,29 @@ resource "aws_route53_record" "main" {
   }
 }
 
+# SECURITY: `api.` record targets the ingress LoadBalancer (nginx ingress
+# controller NLB/ELB, tagged by the AWS load-balancer controller), NOT the
+# EKS control-plane endpoint, which has no HTTPS listener for application
+# traffic.
+data "aws_lbs" "ingress" {
+  tags = {
+    "kubernetes.io/cluster/${var.project_name}-${var.environment}" = "owned"
+  }
+}
+
+data "aws_lb" "ingress" {
+  arn = tolist(data.aws_lbs.ingress.arns)[0]
+}
+
 resource "aws_route53_record" "api" {
   zone_id = var.route53_zone_id
   name    = "api.${var.domain_name}"
   type    = "A"
 
   alias {
-    name                   = module.eks.cluster_endpoint
-    zone_id                = module.eks.cluster_endpoint_hosted_zone_id
-    evaluate_target_health = false
+    name                   = data.aws_lb.ingress.dns_name
+    zone_id                = data.aws_lb.ingress.zone_id
+    evaluate_target_health = true
   }
 }
 

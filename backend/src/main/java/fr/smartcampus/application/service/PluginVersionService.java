@@ -27,13 +27,13 @@ public class PluginVersionService {
         pluginRepository.findById(pluginVersion.getPluginId())
                 .orElseThrow(() -> new ResourceNotFoundException("Plugin", pluginVersion.getPluginId()));
 
-        if (pluginVersionRepository.existsByPluginIdAndVersion(
-                pluginVersion.getPluginId(), pluginVersion.getVersion())) {
-            throw new BadRequestException("La version " + pluginVersion.getVersion() + " existe déjà pour ce plugin");
+        if (pluginVersionRepository.existsByPluginIdAndVersionNumber(
+                pluginVersion.getPluginId(), pluginVersion.getVersionNumber())) {
+            throw new BadRequestException("La version " + pluginVersion.getVersionNumber() + " existe déjà pour ce plugin");
         }
 
         if (pluginVersion.getPublishedAt() == null) {
-            pluginVersion.setPublishedAt(LocalDateTime.now());
+            pluginVersion.setPublishedAt(java.time.Instant.now());
         }
         return pluginVersionRepository.save(pluginVersion);
     }
@@ -61,7 +61,7 @@ public class PluginVersionService {
 
     @Transactional(readOnly = true)
     public PluginVersion getByPluginIdAndVersion(Long pluginId, String version) {
-        return pluginVersionRepository.findByPluginIdAndVersion(pluginId, version)
+        return pluginVersionRepository.findByPluginIdAndVersionNumber(pluginId, version)
                 .orElseThrow(() -> new ResourceNotFoundException("PluginVersion", "version", version));
     }
 

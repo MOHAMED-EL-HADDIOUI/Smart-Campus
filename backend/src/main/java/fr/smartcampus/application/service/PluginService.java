@@ -95,8 +95,8 @@ public class PluginService {
             }
             plugin.setName(updated.getName());
         }
-        if (updated.getVersion() != null) {
-            plugin.setVersion(updated.getVersion());
+        if (updated.getVersionNumber() != null) {
+            plugin.setVersionNumber(updated.getVersionNumber());
         }
         if (updated.getDescription() != null) {
             plugin.setDescription(updated.getDescription());

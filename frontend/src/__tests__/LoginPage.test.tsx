@@ -6,6 +6,7 @@ import { SnackbarProvider } from 'notistack';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from '../contexts/ThemeContext';
 import { I18nProvider } from '../i18n/I18nContext';
+import { AuthProvider } from '../contexts/AuthContext';
 import LoginPage from '../pages/login/LoginPage';
 
 vi.mock('../api/client', () => ({
@@ -34,7 +35,9 @@ function renderWithProviders(ui: React.ReactElement) {
         <ThemeProvider>
           <I18nProvider>
             <SnackbarProvider>
-              {ui}
+              <AuthProvider>
+                {ui}
+              </AuthProvider>
             </SnackbarProvider>
           </I18nProvider>
         </ThemeProvider>
@@ -52,7 +55,7 @@ describe('LoginPage', () => {
   it('renders the login form with username and password fields', () => {
     renderWithProviders(<LoginPage />);
 
-    expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/nom d'utilisateur/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/mot de passe/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /connexion/i })).toBeInTheDocument();
   });
@@ -71,19 +74,21 @@ describe('LoginPage', () => {
     await user.click(screen.getByRole('button', { name: /connexion/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/au moins 3 caractères/i)).toBeInTheDocument();
-      expect(screen.getByText(/au moins 6 caractères/i)).toBeInTheDocument();
+      expect(screen.getByText(/at least 3 characters/i)).toBeInTheDocument();
+      expect(screen.getByText(/at least 6 characters/i)).toBeInTheDocument();
     });
   });
 
-  it('shows password visibility toggle', () => {
+  it('shows password visibility toggle', async () => {
     renderWithProviders(<LoginPage />);
+    const user = userEvent.setup();
 
     const passwordInput = screen.getByLabelText(/mot de passe/i);
     expect(passwordInput).toHaveAttribute('type', 'password');
 
-    const toggleButton = screen.getByRole('button', { name: /show/i });
-    toggleButton.click();
+    const visibilityIcon = screen.getByTestId('VisibilityIcon');
+    const toggleButton = visibilityIcon.closest('button')!;
+    await user.click(toggleButton);
 
     expect(passwordInput).toHaveAttribute('type', 'text');
   });

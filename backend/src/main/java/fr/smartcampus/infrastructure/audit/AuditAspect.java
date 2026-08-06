@@ -6,7 +6,6 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import fr.smartcampus.application.service.AuditLogService;
 import fr.smartcampus.domain.entity.BaseEntity;
 import jakarta.servlet.http.HttpServletRequest;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
@@ -23,7 +22,6 @@ import java.lang.reflect.Method;
 @Slf4j
 @Aspect
 @Component
-@RequiredArgsConstructor
 public class AuditAspect {
 
     private final AuditLogService auditLogService;

@@ -1,5 +1,6 @@
 package fr.smartcampus.infrastructure.ai.providers;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -25,6 +26,9 @@ public class OpenAIProvider implements LLMProvider {
     @Value("${ai.openai.api-key:}")
     private String apiKey;
 
+    @Value("${ai.openai.api-url:https://api.openai.com/v1}")
+    private String apiUrl;
+
     @Value("${ai.openai.model:gpt-4o}")
     private String defaultModel;
 
@@ -32,7 +36,7 @@ public class OpenAIProvider implements LLMProvider {
     private String embeddingModel;
 
     private final HttpClient httpClient = HttpClient.newHttpClient();
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private static final ObjectMapper objectMapper = new ObjectMapper();
     private boolean available = false;
 
     @PostConstruct
@@ -61,7 +65,7 @@ public class OpenAIProvider implements LLMProvider {
             requestBody.put("input", text);
 
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create("https://api.openai.com/v1/embeddings"))
+                    .uri(URI.create(apiUrl + "/embeddings"))
                     .header("Authorization", "Bearer " + apiKey)
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(requestBody)))
@@ -93,7 +97,7 @@ public class OpenAIProvider implements LLMProvider {
 
         try {
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create("https://api.openai.com/v1/chat/completions"))
+                    .uri(URI.create(apiUrl + "/chat/completions"))
                     .header("Authorization", "Bearer " + apiKey)
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(requestBody))
@@ -141,7 +145,7 @@ public class OpenAIProvider implements LLMProvider {
 
         try {
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create("https://api.openai.com/v1/chat/completions"))
+                    .uri(URI.create(apiUrl + "/chat/completions"))
                     .header("Authorization", "Bearer " + apiKey)
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(requestBody))
@@ -178,56 +182,38 @@ public class OpenAIProvider implements LLMProvider {
     }
 
     private ChatResponse parseChatResponse(String body, String model) {
-        int promptTokens = extractInt(body, "prompt_tokens");
-        int completionTokens = extractInt(body, "completion_tokens");
-        String content = extractContent(body);
-        return new ChatResponse(content, promptTokens, completionTokens, model);
+        try {
+            JsonNode root = objectMapper.readTree(body);
+            String content = root.path("choices").path(0).path("message").path("content").asText("");
+            int promptTokens = root.path("usage").path("prompt_tokens").asInt(0);
+            int completionTokens = root.path("usage").path("completion_tokens").asInt(0);
+            return new ChatResponse(content, promptTokens, completionTokens, model);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to parse OpenAI chat response", e);
+        }
     }
 
     private float[] parseEmbedding(String body) {
-        int start = body.indexOf("\"data\"");
-        if (start == -1) start = body.indexOf("[{");
-        int end = body.indexOf("}]", start) + 2;
-        String embeddingStr = body.substring(body.indexOf("[", start), body.indexOf("]", body.indexOf("[", start)) + 1);
-
-        String cleaned = embeddingStr.replaceAll("[\\[\\]\\s]", "");
-        String[] values = cleaned.split(",");
-        float[] result = new float[values.length];
-        for (int i = 0; i < values.length; i++) {
-            result[i] = Float.parseFloat(values[i].trim());
+        try {
+            JsonNode root = objectMapper.readTree(body);
+            JsonNode embeddingData = root.path("data").path(0).path("embedding");
+            float[] result = new float[embeddingData.size()];
+            for (int i = 0; i < embeddingData.size(); i++) {
+                result[i] = embeddingData.get(i).floatValue();
+            }
+            return result;
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to parse OpenAI embedding response", e);
         }
-        return result;
-    }
-
-    private String extractContent(String body) {
-        int idx = body.indexOf("\"content\":\"");
-        if (idx == -1) return "";
-        int start = idx + 11;
-        int end = body.indexOf("\"", start);
-        return body.substring(start, end).replace("\\n", "\n");
     }
 
     private String parseStreamDelta(String json) {
-        int idx = json.indexOf("\"delta\":{");
-        if (idx == -1) return null;
-        int contentIdx = json.indexOf("\"content\":\"", idx);
-        if (contentIdx == -1) return null;
-        int start = contentIdx + 11;
-        int end = json.indexOf("\"", start);
-        if (end <= start) return "";
-        return json.substring(start, end).replace("\\n", "\n");
-    }
-
-    private int extractInt(String body, String key) {
-        int idx = body.indexOf("\"" + key + "\":");
-        if (idx == -1) return 0;
-        int start = idx + key.length() + 3;
-        int end = start;
-        while (end < body.length() && Character.isDigit(body.charAt(end))) end++;
         try {
-            return Integer.parseInt(body.substring(start, end));
-        } catch (NumberFormatException e) {
-            return 0;
+            JsonNode root = objectMapper.readTree(json);
+            String content = root.path("choices").path(0).path("delta").path("content").asText(null);
+            return content;
+        } catch (Exception e) {
+            return null;
         }
     }
 }

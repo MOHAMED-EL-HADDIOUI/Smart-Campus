@@ -3,9 +3,11 @@ package fr.smartcampus.shared.mapper;
 import fr.smartcampus.domain.entity.Diplome;
 import fr.smartcampus.shared.dto.request.DiplomeRequest;
 import fr.smartcampus.shared.dto.response.DiplomeResponse;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.MappingTarget;
+import org.mapstruct.*;
+
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 @Mapper(componentModel = "spring")
 public interface DiplomeMapper {
@@ -21,4 +23,11 @@ public interface DiplomeMapper {
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     void updateEntityFromRequest(DiplomeRequest request, @MappingTarget Diplome diplome);
+
+    default LocalDateTime instantToLocalDateTime(Instant instant) {
+        if (instant == null) {
+            return null;
+        }
+        return LocalDateTime.ofInstant(instant, ZoneId.systemDefault());
+    }
 }

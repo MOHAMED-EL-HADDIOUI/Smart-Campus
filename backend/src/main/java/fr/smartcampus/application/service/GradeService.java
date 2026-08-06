@@ -98,7 +98,7 @@ public class GradeService {
         }
         grade.setStatus(GradeConstants.STATUS_VALIDATED);
         grade.setValidatedBy(validatedBy);
-        grade.setValidatedAt(LocalDateTime.now());
+        grade.setValidatedAt(java.time.Instant.now());
         return gradeRepository.save(grade);
     }
 

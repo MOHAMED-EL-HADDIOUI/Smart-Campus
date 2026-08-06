@@ -1,4 +1,4 @@
-import React from 'react';
+import type { FC } from 'react';
 import { Skeleton, Box, Card, CardContent, Grid } from '@mui/material';
 
 interface SkeletonLoaderProps {
@@ -12,7 +12,7 @@ interface SkeletonLoaderProps {
  * Reusable skeleton loader component for loading states.
  * Provides consistent loading indicators across the application.
  */
-const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({
+const SkeletonLoader: FC<SkeletonLoaderProps> = ({
   variant = 'text',
   count = 1,
   height,

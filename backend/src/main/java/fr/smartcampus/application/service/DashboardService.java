@@ -52,7 +52,7 @@ public class DashboardService {
     }
 
     private List<DashboardStatsResponse.DepartmentStat> buildDepartmentStats() {
-        List<Departement> departements = departementRepository.findAllWithAffectationDepts();
+        List<Departement> departements = departementRepository.findAllBy();
         return departements.stream()
                 .map(d -> DashboardStatsResponse.DepartmentStat.builder()
                         .name(d.getNom())

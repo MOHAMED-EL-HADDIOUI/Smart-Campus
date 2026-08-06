@@ -1,4 +1,4 @@
-import React, { Component, ErrorInfo, ReactNode } from 'react';
+import { Component, ErrorInfo, ReactNode } from 'react';
 import { Box, Typography, Button, Paper } from '@mui/material';
 import { Error as ErrorIcon } from '@mui/icons-material';
 
@@ -91,7 +91,7 @@ class ErrorBoundary extends Component<Props, State> {
             <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
               An unexpected error occurred. Please try again or contact support if the problem persists.
             </Typography>
-            {process.env.NODE_ENV === 'development' && this.state.error && (
+            {import.meta.env.DEV && this.state.error && (
               <Paper
                 sx={{
                   p: 2,

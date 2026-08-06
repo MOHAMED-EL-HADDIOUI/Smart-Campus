@@ -135,8 +135,8 @@ public class ExamAttendanceController extends BaseApiController {
                 .status(ea.getStatus().name())
                 .arrivalTime(ea.getArrivalTime())
                 .remarks(ea.getRemarks())
-                .createdAt(ea.getCreatedAt())
-                .updatedAt(ea.getUpdatedAt())
+                .createdAt(ea.getCreatedAt() != null ? java.time.LocalDateTime.ofInstant(ea.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(ea.getUpdatedAt() != null ? java.time.LocalDateTime.ofInstant(ea.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 }

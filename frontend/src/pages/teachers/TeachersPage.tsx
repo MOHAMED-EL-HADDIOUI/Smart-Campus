@@ -21,8 +21,8 @@ export default function TeachersPage() {
   const [deleteId, setDeleteId] = useState<number | null>(null);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['teachers', page, pageSize],
-    queryFn: () => teachersApi.getAll({ page, size: pageSize, sortBy: 'id', sortDir: 'asc' }),
+    queryKey: ['teachers', page, pageSize, search],
+    queryFn: () => teachersApi.getAll({ page, size: pageSize, sortBy: 'id', sortDir: 'asc', search: search || undefined }),
   });
 
   const deleteMutation = useMutation({

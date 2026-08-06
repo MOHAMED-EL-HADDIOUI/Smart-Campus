@@ -4,16 +4,20 @@ import fr.smartcampus.shared.enums.PluginStatus;
 import fr.smartcampus.shared.enums.PluginType;
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 
-@Entity
+@Entity(name = "CampusPlugin")
 @Table(name = "plugins", uniqueConstraints = {
     @UniqueConstraint(columnNames = {"name"})
 })
-@AttributeOverride(name = "optimisticLockVersion", column = @Column(name = "version_row"))
-@Data
+@AttributeOverride(name = "version", column = @Column(name = "version_row"))
+@Getter
+@Setter
+@ToString(callSuper = true)
+@EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
+@SuperBuilder
 public class Plugin extends BaseEntity {
 
     @Id
@@ -23,8 +27,8 @@ public class Plugin extends BaseEntity {
     @Column(nullable = false, unique = true, length = 150)
     private String name;
 
-    @Column(nullable = false, length = 50)
-    private String version;
+    @Column(name = "version", nullable = false, length = 50)
+    private String versionNumber;
 
     @Column(columnDefinition = "TEXT")
     private String description;
@@ -47,6 +51,14 @@ public class Plugin extends BaseEntity {
     @Column(columnDefinition = "TEXT")
     private String permissions;
 
+    public String getPermissions() {
+        return permissions;
+    }
+
+    public void setPermissions(String permissions) {
+        this.permissions = permissions;
+    }
+
     @Column(columnDefinition = "TEXT")
     private String manifest;
 
@@ -60,4 +72,23 @@ public class Plugin extends BaseEntity {
     @Column
     @Builder.Default
     private Double rating = 0.0;
+
+    // Explicit getters/setters — Lombok @Getter/@Setter fails on fields after @Builder.Default
+    // when combined with @SuperBuilder on a subclass of BaseEntity.
+    public String getManifest() { return manifest; }
+    public void setManifest(String manifest) { this.manifest = manifest; }
+    public String getDownloadUrl() { return downloadUrl; }
+    public void setDownloadUrl(String downloadUrl) { this.downloadUrl = downloadUrl; }
+    public Long getInstallCount() { return installCount; }
+    public void setInstallCount(Long installCount) { this.installCount = installCount; }
+    public Double getRating() { return rating; }
+    public void setRating(Double rating) { this.rating = rating; }
+    public PluginStatus getStatus() { return status; }
+    public void setStatus(PluginStatus status) { this.status = status; }
+    public PluginType getType() { return type; }
+    public void setType(PluginType type) { this.type = type; }
+    public String getConfig() { return config; }
+    public void setConfig(String config) { this.config = config; }
+    public String getAuthor() { return author; }
+    public void setAuthor(String author) { this.author = author; }
 }

@@ -66,8 +66,8 @@ public class PluginValidatorService {
 
             if (manifestNode.has("version")) {
                 String manifestVersion = manifestNode.get("version").asText();
-                if (!manifestVersion.equals(plugin.getVersion())) {
-                    warnings.add("Manifest version '" + manifestVersion + "' does not match plugin version '" + plugin.getVersion() + "'");
+                if (!manifestVersion.equals(plugin.getVersionNumber())) {
+                    warnings.add("Manifest version '" + manifestVersion + "' does not match plugin version '" + plugin.getVersionNumber() + "'");
                 }
             }
 

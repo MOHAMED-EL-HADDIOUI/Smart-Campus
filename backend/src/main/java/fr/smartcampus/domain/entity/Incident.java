@@ -6,17 +6,18 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.Where;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDateTime;
 
-@Entity
+@Entity(name = "CampusIncident")
 @Table(name = "incidents")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @SQLDelete(sql = "UPDATE incidents SET deleted = true WHERE id = ?")
 @Where(clause = "deleted = false")
-@Builder
+@SuperBuilder
 public class Incident extends BaseEntity {
 
     @Id
@@ -41,16 +42,6 @@ public class Incident extends BaseEntity {
     @Column(name = "assigned_to", length = 100)
     private String assignedTo;
 
-    @Column(name = "created_at")
-    private LocalDateTime createdAt;
-
     @Column(name = "resolved_at")
     private LocalDateTime resolvedAt;
-
-    @PrePersist
-    protected void onCreate() {
-        if (createdAt == null) {
-            createdAt = LocalDateTime.now();
-        }
-    }
 }

@@ -6,7 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Data
 @Builder
@@ -22,7 +22,7 @@ public class ExamAttendanceRequest {
 
     private String status;
 
-    private LocalDateTime arrivalTime;
+    private Instant arrivalTime;
 
     private String remarks;
 }

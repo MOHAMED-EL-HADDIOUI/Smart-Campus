@@ -29,13 +29,18 @@ export const authApi = {
   register: (data: RegisterRequest) =>
     apiClient.post<void>('/auth/register', data).then((r) => r.data),
 
-  refreshToken: (refreshToken: string) =>
-    apiClient.post<LoginResponse>('/auth/refresh', { refreshToken }).then((r) => r.data),
+  refreshToken: (refreshToken?: string) =>
+    apiClient
+      .post<LoginResponse>('/auth/refresh', refreshToken ? { refreshToken } : {})
+      .then((r) => r.data),
+
+  changePassword: (data: { oldPassword: string; newPassword: string }) =>
+    apiClient.put<void>('/auth/change-password', data).then((r) => r.data),
 };
 
 // Department endpoints
 export const departmentsApi = {
-  getAll: (params?: { page?: number; size?: number; sortBy?: string; sortDir?: string }) =>
+  getAll: (params?: { page?: number; size?: number; sortBy?: string; sortDir?: string; search?: string }) =>
     apiClient.get<PaginatedResponse<Department>>('/departements', { params }).then((r) => r.data),
 
   getById: (id: number) =>
@@ -53,7 +58,7 @@ export const departmentsApi = {
 
 // Program (Filiere) endpoints
 export const programsApi = {
-  getAll: (params?: { page?: number; size?: number; sortBy?: string; sortDir?: string }) =>
+  getAll: (params?: { page?: number; size?: number; sortBy?: string; sortDir?: string; search?: string }) =>
     apiClient.get<PaginatedResponse<Program>>('/filieres', { params }).then((r) => r.data),
 
   getById: (id: number) =>
@@ -74,7 +79,7 @@ export const programsApi = {
 
 // Accreditation endpoints
 export const accreditationsApi = {
-  getAll: (params?: { page?: number; size?: number; sortBy?: string; sortDir?: string }) =>
+  getAll: (params?: { page?: number; size?: number; sortBy?: string; sortDir?: string; search?: string }) =>
     apiClient.get<PaginatedResponse<Accreditation>>('/accreditations', { params }).then((r) => r.data),
 
   getById: (id: number) =>
@@ -95,7 +100,7 @@ export const accreditationsApi = {
 
 // Etape endpoints
 export const etapesApi = {
-  getAll: (params?: { page?: number; size?: number; sortBy?: string; sortDir?: string }) =>
+  getAll: (params?: { page?: number; size?: number; sortBy?: string; sortDir?: string; search?: string }) =>
     apiClient.get<PaginatedResponse<Etape>>('/etapes', { params }).then((r) => r.data),
 
   getById: (id: number) =>
@@ -116,7 +121,7 @@ export const etapesApi = {
 
 // Module endpoints
 export const modulesApi = {
-  getAll: (params?: { page?: number; size?: number; sortBy?: string; sortDir?: string }) =>
+  getAll: (params?: { page?: number; size?: number; sortBy?: string; sortDir?: string; search?: string }) =>
     apiClient.get<PaginatedResponse<Module>>('/modules', { params }).then((r) => r.data),
 
   getById: (id: number) =>
@@ -137,7 +142,7 @@ export const modulesApi = {
 
 // Element endpoints
 export const elementsApi = {
-  getAll: (params?: { page?: number; size?: number; sortBy?: string; sortDir?: string }) =>
+  getAll: (params?: { page?: number; size?: number; sortBy?: string; sortDir?: string; search?: string }) =>
     apiClient.get<PaginatedResponse<Element>>('/elements', { params }).then((r) => r.data),
 
   getById: (id: number) =>
@@ -158,7 +163,7 @@ export const elementsApi = {
 
 // Activity endpoints
 export const activitiesApi = {
-  getAll: (params?: { page?: number; size?: number; sortBy?: string; sortDir?: string }) =>
+  getAll: (params?: { page?: number; size?: number; sortBy?: string; sortDir?: string; search?: string }) =>
     apiClient.get<PaginatedResponse<Activity>>('/activites', { params }).then((r) => r.data),
 
   getById: (id: number) =>
@@ -179,7 +184,7 @@ export const activitiesApi = {
 
 // Teacher endpoints
 export const teachersApi = {
-  getAll: (params?: { page?: number; size?: number; sortBy?: string; sortDir?: string }) =>
+  getAll: (params?: { page?: number; size?: number; sortBy?: string; sortDir?: string; search?: string }) =>
     apiClient.get<PaginatedResponse<Enseignant>>('/enseignants', { params }).then((r) => r.data),
 
   getById: (id: number) =>

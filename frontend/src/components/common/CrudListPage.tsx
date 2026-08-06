@@ -48,7 +48,7 @@ export default function CrudListPage<T extends { id: number | string }>({
 
   const { data, isLoading } = useQuery({
     queryKey: [queryKey, page, pageSize, search],
-    queryFn: () => api.getAll({ page, size: pageSize, sortBy: 'id', sortDir: 'asc' }),
+    queryFn: () => api.getAll({ page, size: pageSize, sortBy: 'id', sortDir: 'asc', search: search || undefined }),
   });
 
   const deleteMutation = useMutation({

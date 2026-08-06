@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.Where;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 
 @Entity
 @Table(name = "service_level_indicators")
@@ -13,7 +14,7 @@ import lombok.*;
 @AllArgsConstructor
 @SQLDelete(sql = "UPDATE service_level_indicators SET deleted = true WHERE id = ?")
 @Where(clause = "deleted = false")
-@Builder
+@SuperBuilder
 public class ServiceLevelIndicator extends BaseEntity {
 
     @Id

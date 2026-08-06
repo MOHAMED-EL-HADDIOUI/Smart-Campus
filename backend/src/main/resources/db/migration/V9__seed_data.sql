@@ -1,5 +1,15 @@
 -- =============================================
--- USERS (passwords are BCrypt hashes of 'admin123')
+-- WARNING: DEV/SEED ONLY
+-- This migration seeds default users with the password 'admin123'.
+-- These accounts are FOR DEVELOPMENT AND TESTING ONLY.
+-- They MUST be removed or have their passwords changed before
+-- deploying to any production or staging environment.
+-- The BCrypt hashes below are intentional and should NOT be
+-- regenerated -- they match the dev-only password 'admin123'.
+-- =============================================
+
+-- =============================================
+-- USERS (passwords are BCrypt hashes of 'admin123' — dev only)
 -- =============================================
 INSERT INTO users (username, password, email, first_name, last_name, role, enabled) VALUES
 ('admin', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'admin@univ.ma', 'Mohammed', 'Alami', 'ADMIN', true),

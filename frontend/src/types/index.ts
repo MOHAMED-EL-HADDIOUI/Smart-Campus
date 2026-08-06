@@ -192,6 +192,7 @@ export interface LoginResponse {
   refreshToken: string;
   tokenType: string;
   expiresIn: number;
+  passwordChangeRequired?: boolean;
 }
 
 export interface RegisterRequest {

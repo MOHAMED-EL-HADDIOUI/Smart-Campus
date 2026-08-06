@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.Where;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 
 @Entity
 @Table(name = "ai_agents")
@@ -13,7 +14,7 @@ import lombok.*;
 @AllArgsConstructor
 @SQLDelete(sql = "UPDATE ai_agents SET deleted = true WHERE id = ?")
 @Where(clause = "deleted = false")
-@Builder
+@SuperBuilder
 public class AIAgent extends BaseEntity {
 
     @Id

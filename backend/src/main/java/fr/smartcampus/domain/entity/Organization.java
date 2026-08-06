@@ -2,17 +2,18 @@ package fr.smartcampus.domain.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.Where;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Entity
 @Table(name = "organizations")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
+@SuperBuilder
 @SQLDelete(sql = "UPDATE organizations SET deleted = true WHERE id = ?")
 @Where(clause = "deleted = false")
 public class Organization extends BaseEntity {
@@ -48,10 +49,10 @@ public class Organization extends BaseEntity {
     private String stripeCustomerId;
 
     @Column(name = "trial_ends_at")
-    private LocalDateTime trialEndsAt;
+    private Instant trialEndsAt;
 
     public boolean isTrialExpired() {
-        return trialEndsAt != null && LocalDateTime.now().isAfter(trialEndsAt);
+        return trialEndsAt != null && Instant.now().isAfter(trialEndsAt);
     }
 
     public boolean isActiveSubscription() {

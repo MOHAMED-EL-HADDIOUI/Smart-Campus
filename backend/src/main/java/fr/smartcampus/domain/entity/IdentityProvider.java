@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.Where;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 
 @Entity
 @Table(name = "identity_providers")
@@ -12,7 +13,7 @@ import lombok.*;
 @AllArgsConstructor
 @SQLDelete(sql = "UPDATE identity_providers SET deleted = true WHERE id = ?")
 @Where(clause = "deleted = false")
-@Builder
+@SuperBuilder
 public class IdentityProvider extends BaseEntity {
 
     @Id

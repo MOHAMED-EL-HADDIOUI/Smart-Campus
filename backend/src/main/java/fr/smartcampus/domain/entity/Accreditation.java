@@ -2,6 +2,7 @@ package fr.smartcampus.domain.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.Where;
@@ -19,7 +20,7 @@ import java.util.List;
 @AllArgsConstructor
 @SQLDelete(sql = "UPDATE accreditation SET deleted = true WHERE id = ?")
 @Where(clause = "deleted = false")
-@Builder
+@SuperBuilder
 public class Accreditation extends BaseEntity {
 
     @Id
@@ -45,4 +46,29 @@ public class Accreditation extends BaseEntity {
     @BatchSize(size = 20)
     @Builder.Default
     private List<Module> modules = new ArrayList<>();
+
+    // Explicit getters for compatibility
+    public Filiere getFiliere() {
+        return filiere;
+    }
+
+    public void setFiliere(Filiere filiere) {
+        this.filiere = filiere;
+    }
+
+    public LocalDate getDateDebut() {
+        return dateDebut;
+    }
+
+    public void setDateDebut(LocalDate dateDebut) {
+        this.dateDebut = dateDebut;
+    }
+
+    public LocalDate getDateFin() {
+        return dateFin;
+    }
+
+    public void setDateFin(LocalDate dateFin) {
+        this.dateFin = dateFin;
+    }
 }

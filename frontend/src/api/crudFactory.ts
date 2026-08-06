@@ -2,7 +2,7 @@ import apiClient from './client';
 import type { PaginatedResponse } from '../types';
 
 export interface CrudApi<T, TCreate> {
-  getAll: (params?: { page?: number; size?: number; sortBy?: string; sortDir?: string }) => Promise<PaginatedResponse<T>>;
+  getAll: (params?: { page?: number; size?: number; sortBy?: string; sortDir?: string; search?: string }) => Promise<PaginatedResponse<T>>;
   getById: (id: number) => Promise<T>;
   create: (data: TCreate) => Promise<T>;
   update: (id: number, data: Partial<TCreate>) => Promise<T>;

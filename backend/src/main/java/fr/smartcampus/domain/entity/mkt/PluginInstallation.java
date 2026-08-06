@@ -2,10 +2,10 @@ package fr.smartcampus.domain.entity.mkt;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.type.JdbcTypeCode;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Map;
 
 @Entity
@@ -36,14 +36,14 @@ public class PluginInstallation {
     private String status = "pending";
 
     @Column(name = "installed_at")
-    private LocalDateTime installedAt;
+    private Instant installedAt;
 
     @Column(name = "updated_at")
     @Builder.Default
-    private LocalDateTime updatedAt = LocalDateTime.now();
+    private Instant updatedAt = Instant.now();
 
     @Column(name = "uninstalled_at")
-    private LocalDateTime uninstalledAt;
+    private Instant uninstalledAt;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
@@ -60,7 +60,7 @@ public class PluginInstallation {
 
     @Column(name = "created_at", updatable = false)
     @Builder.Default
-    private LocalDateTime createdAt = LocalDateTime.now();
+    private Instant createdAt = Instant.now();
 
     // Status constants
     public static final String STATUS_PENDING = "pending";
@@ -76,16 +76,16 @@ public class PluginInstallation {
 
     public void install() {
         this.status = STATUS_ACTIVE;
-        this.installedAt = LocalDateTime.now();
+        this.installedAt = Instant.now();
     }
 
     public void uninstall() {
         this.status = STATUS_UNINSTALLED;
-        this.uninstalledAt = LocalDateTime.now();
+        this.uninstalledAt = Instant.now();
     }
 
     public void update() {
         this.status = STATUS_UPDATING;
-        this.updatedAt = LocalDateTime.now();
+        this.updatedAt = Instant.now();
     }
 }

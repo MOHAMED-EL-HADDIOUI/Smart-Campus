@@ -14,6 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+
+import java.time.Instant;
 import java.util.*;
 
 @Service
@@ -26,7 +28,7 @@ public class IncidentService {
 
     public Incident createIncident(Incident incident) {
         incident.setStatus(IncidentStatus.OPEN);
-        incident.setCreatedAt(LocalDateTime.now());
+        incident.setCreatedAt(Instant.now());
         Incident saved = incidentRepository.save(incident);
 
         addTimelineEntry(saved.getId(), "Incident created", "SYSTEM");

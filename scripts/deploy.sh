@@ -136,31 +136,31 @@ deploy_k8s() {
     print_status "Deploying to Kubernetes cluster..."
     
     # Apply namespace
-    kubectl apply -f k8s/namespace.yaml
+    kubectl apply -f k8s/base/namespace.yaml
     
     # Apply configmap and secrets
-    kubectl apply -f k8s/configmap.yaml
-    kubectl apply -f k8s/secret.yaml
+    kubectl apply -f k8s/base/configmap.yaml
+    kubectl apply -f k8s/base/secret.yaml
     
     # Apply database resources
-    kubectl apply -f k8s/postgres-statefulset.yaml
-    kubectl apply -f k8s/postgres-service.yaml
+    kubectl apply -f k8s/base/postgres-statefulset.yaml
+    kubectl apply -f k8s/base/postgres-service.yaml
     
     # Wait for PostgreSQL to be ready
     print_status "Waiting for PostgreSQL to be ready..."
     kubectl wait --for=condition=ready pod -l app=smartcampus-postgres -n ${NAMESPACE} --timeout=300s
     
     # Apply application resources
-    kubectl apply -f k8s/backend-deployment.yaml
-    kubectl apply -f k8s/backend-service.yaml
-    kubectl apply -f k8s/frontend-deployment.yaml
-    kubectl apply -f k8s/frontend-service.yaml
+    kubectl apply -f k8s/base/backend-deployment.yaml
+    kubectl apply -f k8s/base/backend-service.yaml
+    kubectl apply -f k8s/base/frontend-deployment.yaml
+    kubectl apply -f k8s/base/frontend-service.yaml
     
     # Apply HPA
-    kubectl apply -f k8s/hpa.yaml
+    kubectl apply -f k8s/base/hpa.yaml
     
     # Apply ingress
-    kubectl apply -f k8s/ingress.yaml
+    kubectl apply -f k8s/base/ingress.yaml
     
     print_success "Kubernetes deployment completed successfully"
 }

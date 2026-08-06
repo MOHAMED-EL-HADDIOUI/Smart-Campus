@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.Where;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 
 @Entity
 @Table(name = "automation_triggers")
@@ -13,7 +14,7 @@ import lombok.*;
 @AllArgsConstructor
 @SQLDelete(sql = "UPDATE automation_triggers SET deleted = true WHERE id = ?")
 @Where(clause = "deleted = false")
-@Builder
+@SuperBuilder
 public class AutomationTrigger extends BaseEntity {
 
     @Column(nullable = false, length = 200)

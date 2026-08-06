@@ -140,12 +140,14 @@ public class BillingController extends BaseApiController {
     })
     public ResponseEntity<Map<String, Object>> validateCoupon(@RequestParam String code) {
         return billingService.validateCoupon(code)
-                .map(coupon -> ResponseEntity.ok((Map<String, Object>) Map.of(
-                        "valid", true,
-                        "code", coupon.getCode(),
-                        "type", coupon.getType(),
-                        "value", coupon.getValue()
-                )))
+                .map(coupon -> {
+                    Map<String, Object> response = new java.util.HashMap<>();
+                    response.put("valid", true);
+                    response.put("code", coupon.getCode());
+                    response.put("type", coupon.getType());
+                    response.put("value", coupon.getValue());
+                    return ResponseEntity.ok(response);
+                })
                 .orElse(ResponseEntity.ok(Map.of("valid", false)));
     }
 

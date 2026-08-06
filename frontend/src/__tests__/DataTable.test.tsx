@@ -4,13 +4,16 @@ import userEvent from '@testing-library/user-event';
 import DataTable from '../components/common/DataTable';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { MemoryRouter } from 'react-router-dom';
+import { I18nProvider } from '../i18n/I18nContext';
 
 const theme = createTheme();
 
 function renderWithProviders(ui: React.ReactElement) {
   return render(
     <MemoryRouter>
-      <ThemeProvider theme={theme}>{ui}</ThemeProvider>
+      <ThemeProvider theme={theme}>
+        <I18nProvider>{ui}</I18nProvider>
+      </ThemeProvider>
     </MemoryRouter>
   );
 }
@@ -53,14 +56,14 @@ describe('DataTable', () => {
     renderWithProviders(
       <DataTable rows={mockRows} columns={mockColumns} />
     );
-    expect(screen.getByPlaceholderText('Search...')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Rechercher')).toBeInTheDocument();
   });
 
   it('hides search input when enableSearch is false', () => {
     renderWithProviders(
       <DataTable rows={mockRows} columns={mockColumns} enableSearch={false} />
     );
-    expect(screen.queryByPlaceholderText('Search...')).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText('Rechercher')).not.toBeInTheDocument();
   });
 
   it('calls onSearch when typing in search box', async () => {
@@ -70,7 +73,7 @@ describe('DataTable', () => {
       <DataTable rows={mockRows} columns={mockColumns} onSearch={onSearch} />
     );
 
-    const searchInput = screen.getByPlaceholderText('Search...');
+    const searchInput = screen.getByPlaceholderText('Rechercher');
     await user.type(searchInput, 'test');
 
     expect(onSearch).toHaveBeenCalled();
@@ -78,31 +81,32 @@ describe('DataTable', () => {
 
   it('shows edit button when onEdit is provided', () => {
     const onEdit = vi.fn();
-    renderWithProviders(
+    const { container } = renderWithProviders(
       <DataTable rows={mockRows} columns={mockColumns} onEdit={onEdit} />
     );
-    const editButtons = screen.getAllByLabelText('Edit');
-    expect(editButtons.length).toBeGreaterThan(0);
+    const editIcons = container.querySelectorAll('[data-testid="EditIcon"]');
+    expect(editIcons.length).toBeGreaterThan(0);
   });
 
   it('shows delete button when onDelete is provided', () => {
     const onDelete = vi.fn();
-    renderWithProviders(
+    const { container } = renderWithProviders(
       <DataTable rows={mockRows} columns={mockColumns} onDelete={onDelete} />
     );
-    const deleteButtons = screen.getAllByLabelText('Delete');
-    expect(deleteButtons.length).toBeGreaterThan(0);
+    const deleteIcons = container.querySelectorAll('[data-testid="DeleteIcon"]');
+    expect(deleteIcons.length).toBeGreaterThan(0);
   });
 
   it('calls onEdit with row id when edit button clicked', async () => {
     const onEdit = vi.fn();
     const user = userEvent.setup();
-    renderWithProviders(
+    const { container } = renderWithProviders(
       <DataTable rows={mockRows} columns={mockColumns} onEdit={onEdit} />
     );
 
-    const editButtons = screen.getAllByLabelText('Edit');
-    await user.click(editButtons[0]);
+    const editIcons = container.querySelectorAll('[data-testid="EditIcon"]');
+    const editButton = editIcons[0].closest('button')!;
+    await user.click(editButton);
 
     expect(onEdit).toHaveBeenCalledWith(1);
   });

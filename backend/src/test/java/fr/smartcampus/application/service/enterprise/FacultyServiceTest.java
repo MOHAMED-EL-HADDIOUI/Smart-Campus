@@ -124,7 +124,6 @@ class FacultyServiceTest {
                 .campusId(1L)
                 .build();
 
-        when(facultyRepository.findById(1L)).thenReturn(Optional.of(existing));
         when(facultyRepository.save(any(Faculty.class))).thenAnswer(inv -> inv.getArgument(0));
 
         existing.setName(updated.getName());

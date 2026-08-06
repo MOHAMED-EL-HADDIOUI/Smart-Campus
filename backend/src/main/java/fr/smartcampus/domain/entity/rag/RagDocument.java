@@ -3,9 +3,10 @@ package fr.smartcampus.domain.entity.rag;
 import fr.smartcampus.domain.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.Where;
-import org.hibernate.type.JdbcTypeCode;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
@@ -13,10 +14,11 @@ import java.util.Map;
 
 @Entity
 @Table(name = "rag_documents")
+@AttributeOverride(name = "version", column = @Column(name = "version_lock"))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
+@SuperBuilder
 @SQLDelete(sql = "UPDATE rag_documents SET deleted = true WHERE id = ?")
 @Where(clause = "deleted = false")
 public class RagDocument extends BaseEntity {
@@ -46,9 +48,9 @@ public class RagDocument extends BaseEntity {
     @Builder.Default
     private String status = "pending";
 
-    @Column(nullable = false)
+    @Column(name = "version", nullable = false)
     @Builder.Default
-    private Integer version = 1;
+    private Integer docVersion = 1;
 
     @Column(length = 10)
     private String language;
@@ -106,6 +108,6 @@ public class RagDocument extends BaseEntity {
     }
 
     public void incrementVersion() {
-        this.version++;
+        this.docVersion++;
     }
 }

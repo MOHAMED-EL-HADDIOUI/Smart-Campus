@@ -334,8 +334,8 @@ public class CloudController extends BaseApiController {
                 .location(r.getLocation())
                 .avgLatencyMs(r.getAvgLatencyMs())
                 .capacityPercentage(r.getCapacityPercentage())
-                .createdAt(r.getCreatedAt())
-                .updatedAt(r.getUpdatedAt())
+                .createdAt(r.getCreatedAt() != null ? java.time.LocalDateTime.ofInstant(r.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(r.getUpdatedAt() != null ? java.time.LocalDateTime.ofInstant(r.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 }

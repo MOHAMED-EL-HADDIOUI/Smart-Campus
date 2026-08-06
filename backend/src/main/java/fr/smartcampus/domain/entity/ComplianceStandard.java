@@ -6,16 +6,17 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.Where;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 
 @Entity
 @Table(name = "compliance_standards")
-@AttributeOverride(name = "optimisticLockVersion", column = @Column(name = "version_col"))
+@AttributeOverride(name = "version", column = @Column(name = "version_col"))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @SQLDelete(sql = "UPDATE compliance_standards SET deleted = true WHERE id = ?")
 @Where(clause = "deleted = false")
-@Builder
+@SuperBuilder
 public class ComplianceStandard extends BaseEntity {
 
     @Id
@@ -28,8 +29,8 @@ public class ComplianceStandard extends BaseEntity {
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    @Column(length = 20)
-    private String version;
+    @Column(name = "version", length = 20)
+    private String standardVersion;
 
     @Enumerated(EnumType.STRING)
     @Column(length = 30)

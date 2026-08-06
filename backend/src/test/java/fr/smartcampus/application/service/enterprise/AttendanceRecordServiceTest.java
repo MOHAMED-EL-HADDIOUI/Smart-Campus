@@ -69,7 +69,7 @@ class AttendanceRecordServiceTest {
 
         assertThat(result).isNotNull();
         assertThat(result.getCheckInTime()).isNotNull();
-        assertThat(result.getStatus()).isIn("PRESENT", "LATE");
+        assertThat(result.getStatus()).isIn(AttendanceStatus.PRESENT, AttendanceStatus.LATE);
         verify(recordRepository).save(any(AttendanceRecord.class));
     }
 

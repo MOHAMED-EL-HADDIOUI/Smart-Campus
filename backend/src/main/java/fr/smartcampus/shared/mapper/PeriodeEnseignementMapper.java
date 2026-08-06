@@ -3,9 +3,11 @@ package fr.smartcampus.shared.mapper;
 import fr.smartcampus.domain.entity.PeriodeEnseignement;
 import fr.smartcampus.shared.dto.request.PeriodeEnseignementRequest;
 import fr.smartcampus.shared.dto.response.PeriodeEnseignementResponse;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.MappingTarget;
+import org.mapstruct.*;
+
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 @Mapper(componentModel = "spring")
 public interface PeriodeEnseignementMapper {
@@ -21,4 +23,11 @@ public interface PeriodeEnseignementMapper {
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     void updateEntityFromRequest(PeriodeEnseignementRequest request, @MappingTarget PeriodeEnseignement periodeEnseignement);
+
+    default LocalDateTime instantToLocalDateTime(Instant instant) {
+        if (instant == null) {
+            return null;
+        }
+        return LocalDateTime.ofInstant(instant, ZoneId.systemDefault());
+    }
 }

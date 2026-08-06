@@ -2,6 +2,7 @@ package fr.smartcampus.infrastructure.persistence.repository;
 
 import fr.smartcampus.domain.entity.OrganizationInvitation;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -25,6 +26,7 @@ public interface OrganizationInvitationRepository extends JpaRepository<Organiza
     @Query("SELECT i FROM OrganizationInvitation i WHERE i.organizationId = :orgId AND i.acceptedAt IS NULL AND i.expiresAt > :now")
     List<OrganizationInvitation> findPendingByOrganizationId(@Param("orgId") Long organizationId, @Param("now") LocalDateTime now);
 
+    @Modifying
     @Query("DELETE FROM OrganizationInvitation i WHERE i.expiresAt < :now AND i.acceptedAt IS NULL")
     void deleteExpiredInvitations(@Param("now") LocalDateTime now);
 }

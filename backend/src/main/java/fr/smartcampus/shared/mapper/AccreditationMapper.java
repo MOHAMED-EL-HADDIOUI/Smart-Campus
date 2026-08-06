@@ -3,9 +3,11 @@ package fr.smartcampus.shared.mapper;
 import fr.smartcampus.domain.entity.Accreditation;
 import fr.smartcampus.shared.dto.request.AccreditationRequest;
 import fr.smartcampus.shared.dto.response.AccreditationResponse;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.MappingTarget;
+import org.mapstruct.*;
+
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 @Mapper(componentModel = "spring")
 public interface AccreditationMapper {
@@ -24,4 +26,11 @@ public interface AccreditationMapper {
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     void updateEntityFromRequest(AccreditationRequest request, @MappingTarget Accreditation accreditation);
+
+    default LocalDateTime instantToLocalDateTime(Instant instant) {
+        if (instant == null) {
+            return null;
+        }
+        return LocalDateTime.ofInstant(instant, ZoneId.systemDefault());
+    }
 }

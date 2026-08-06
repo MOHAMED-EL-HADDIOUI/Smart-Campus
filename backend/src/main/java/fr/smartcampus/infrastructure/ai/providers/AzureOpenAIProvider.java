@@ -1,5 +1,6 @@
 package fr.smartcampus.infrastructure.ai.providers;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -34,7 +35,7 @@ public class AzureOpenAIProvider implements LLMProvider {
     private String apiVersion;
 
     private final HttpClient httpClient = HttpClient.newHttpClient();
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private static final ObjectMapper objectMapper = new ObjectMapper();
     private boolean available = false;
 
     @PostConstruct
@@ -175,53 +176,37 @@ public class AzureOpenAIProvider implements LLMProvider {
     }
 
     private ChatResponse parseChatResponse(String body, String model) {
-        int promptTokens = extractInt(body, "prompt_tokens");
-        int completionTokens = extractInt(body, "completion_tokens");
-        String content = extractContent(body);
-        return new ChatResponse(content, promptTokens, completionTokens, model);
+        try {
+            JsonNode root = objectMapper.readTree(body);
+            String content = root.path("choices").path(0).path("message").path("content").asText("");
+            int promptTokens = root.path("usage").path("prompt_tokens").asInt(0);
+            int completionTokens = root.path("usage").path("completion_tokens").asInt(0);
+            return new ChatResponse(content, promptTokens, completionTokens, model);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to parse Azure OpenAI chat response", e);
+        }
     }
 
     private float[] parseEmbedding(String body) {
-        int start = body.indexOf("[");
-        int end = body.indexOf("]") + 1;
-        String values = body.substring(start, end).replaceAll("[\\s\\[\\]]", "");
-        String[] parts = values.split(",");
-        float[] result = new float[parts.length];
-        for (int i = 0; i < parts.length; i++) {
-            result[i] = Float.parseFloat(parts[i].trim());
+        try {
+            JsonNode root = objectMapper.readTree(body);
+            JsonNode data = root.path("data").path(0).path("embedding");
+            float[] result = new float[data.size()];
+            for (int i = 0; i < data.size(); i++) {
+                result[i] = data.get(i).floatValue();
+            }
+            return result;
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to parse Azure OpenAI embedding response", e);
         }
-        return result;
-    }
-
-    private String extractContent(String body) {
-        int idx = body.indexOf("\"content\":\"");
-        if (idx == -1) return "";
-        int start = idx + 11;
-        int end = body.indexOf("\"", start);
-        return body.substring(start, end).replace("\\n", "\n");
     }
 
     private String extractDelta(String json) {
-        int idx = json.indexOf("\"delta\":{");
-        if (idx == -1) return null;
-        int contentIdx = json.indexOf("\"content\":\"", idx);
-        if (contentIdx == -1) return null;
-        int start = contentIdx + 11;
-        int end = json.indexOf("\"", start);
-        if (end <= start) return "";
-        return json.substring(start, end).replace("\\n", "\n");
-    }
-
-    private int extractInt(String body, String key) {
-        int idx = body.indexOf("\"" + key + "\":");
-        if (idx == -1) return 0;
-        int start = idx + key.length() + 3;
-        int end = start;
-        while (end < body.length() && Character.isDigit(body.charAt(end))) end++;
         try {
-            return Integer.parseInt(body.substring(start, end));
-        } catch (NumberFormatException e) {
-            return 0;
+            JsonNode root = objectMapper.readTree(json);
+            return root.path("choices").path(0).path("delta").path("content").asText(null);
+        } catch (Exception e) {
+            return null;
         }
     }
 }

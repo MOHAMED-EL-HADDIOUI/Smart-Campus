@@ -79,4 +79,25 @@ public abstract class BaseEntity {
     public int hashCode() {
         return getClass().hashCode();
     }
+
+    // Explicit getters for inheritance compatibility
+    public Long getId() {
+        return id;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public Boolean getDeleted() {
+        return deleted;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
 }

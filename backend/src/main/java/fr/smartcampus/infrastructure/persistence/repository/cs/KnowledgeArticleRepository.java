@@ -23,7 +23,7 @@ public interface KnowledgeArticleRepository extends JpaRepository<KnowledgeArtic
     @Query("SELECT a FROM KnowledgeArticle a WHERE a.status = 'published' AND LOWER(a.title) LIKE LOWER(CONCAT('%', :query, '%'))")
     List<KnowledgeArticle> searchByTitle(@Param("query") String query);
 
-    @Query("SELECT a FROM KnowledgeArticle a WHERE a.status = 'published' AND :tag = ANY(a.tags)")
+    @Query(value = "SELECT * FROM cs_knowledge_articles a WHERE a.status = 'published' AND :tag = ANY(a.tags) AND a.deleted = false", nativeQuery = true)
     List<KnowledgeArticle> findByTag(@Param("tag") String tag);
 
     @Query("SELECT a FROM KnowledgeArticle a WHERE a.status = 'published' ORDER BY a.viewCount DESC")

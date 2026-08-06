@@ -4,6 +4,7 @@ import { useSnackbar } from 'notistack';
 import type { User, LoginRequest, RegisterRequest } from '../types';
 import { authApi } from '../api/endpoints';
 import apiClient from '../api/client';
+import { tokenStore } from '../api/tokenStore';
 
 interface AuthContextType {
   user: User | null;
@@ -11,7 +12,8 @@ interface AuthContextType {
   isAuthenticated: boolean;
   login: (data: LoginRequest) => Promise<void>;
   register: (data: RegisterRequest) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
+  changePassword: (oldPassword: string, newPassword: string) => Promise<void>;
   updateUser: (user: User) => void;
 }
 
@@ -25,17 +27,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const initAuth = async () => {
-      const token = localStorage.getItem('accessToken');
-      if (token) {
-        try {
+      // The access token lives in memory only (see tokenStore), so after a
+      // full page reload it is gone. Attempt a silent refresh via the HttpOnly
+      // SameSite=Strict cookie; if no session exists this 401s and clears state.
+      try {
+        const token = tokenStore.getAccessToken();
+        if (!token) {
+          const refreshed = await authApi.refreshToken();
+          tokenStore.setAccessToken(refreshed.accessToken);
+          apiClient.defaults.headers.common.Authorization = `Bearer ${refreshed.accessToken}`;
+        } else {
           apiClient.defaults.headers.common.Authorization = `Bearer ${token}`;
-          const response = await apiClient.get<User>('/auth/me');
-          setUser(response.data);
-        } catch {
-          localStorage.removeItem('accessToken');
-          localStorage.removeItem('refreshToken');
-          delete apiClient.defaults.headers.common.Authorization;
         }
+        const response = await apiClient.get<User>('/auth/me');
+        setUser(response.data);
+      } catch {
+        tokenStore.clear();
+        delete apiClient.defaults.headers.common.Authorization;
       }
       setIsLoading(false);
     };
@@ -47,9 +55,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (data: LoginRequest) => {
       try {
         const response = await authApi.login(data);
-        localStorage.setItem('accessToken', response.accessToken);
-        localStorage.setItem('refreshToken', response.refreshToken);
+        tokenStore.setAccessToken(response.accessToken);
         apiClient.defaults.headers.common.Authorization = `Bearer ${response.accessToken}`;
+
+        if (response.passwordChangeRequired) {
+          enqueueSnackbar('Veuillez definir un nouveau mot de passe avant de continuer.', { variant: 'warning' });
+          navigate('/change-password');
+          return;
+        }
 
         const userResponse = await apiClient.get<User>('/auth/me');
         setUser(userResponse.data);
@@ -79,9 +92,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [navigate, enqueueSnackbar]
   );
 
-  const logout = useCallback(() => {
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
+  const logout = useCallback(async () => {
+    // Best-effort server-side revocation + cookie clearing. If the call fails
+    // (e.g. network) we still clear local state so the user is signed out.
+    try {
+      await apiClient.post('/auth/logout', {}, { withCredentials: true });
+    } catch {
+      // ignore - local cleanup below is authoritative for the client session
+    }
+    tokenStore.clear();
     delete apiClient.defaults.headers.common.Authorization;
     setUser(null);
     navigate('/login');
@@ -92,6 +111,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(updatedUser);
   }, []);
 
+  const changePassword = useCallback(
+    async (oldPassword: string, newPassword: string) => {
+      await authApi.changePassword({ oldPassword, newPassword });
+      enqueueSnackbar('Mot de passe modifie avec succes', { variant: 'success' });
+      navigate('/');
+    },
+    [navigate, enqueueSnackbar]
+  );
+
   return (
     <AuthContext.Provider
       value={{
@@ -101,6 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         register,
         logout,
+        changePassword,
         updateUser,
       }}
     >

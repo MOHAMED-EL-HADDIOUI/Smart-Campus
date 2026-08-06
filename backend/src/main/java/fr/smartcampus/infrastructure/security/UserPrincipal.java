@@ -22,6 +22,7 @@ public class UserPrincipal implements UserDetails {
     private final Collection<? extends GrantedAuthority> authorities;
     private final boolean enabled;
     private final LocalDateTime accountLockedUntil;
+    private final boolean passwordChangeRequired;
 
     public static UserPrincipal create(User user) {
         return new UserPrincipal(
@@ -30,8 +31,9 @@ public class UserPrincipal implements UserDetails {
                 user.getEmail(),
                 user.getPassword(),
                 Collections.singletonList(new SimpleGrantedAuthority(user.getRole().name())),
-                user.isEnabled(),
-                user.getAccountLockedUntil()
+                Boolean.TRUE.equals(user.getEnabled()),
+                user.getAccountLockedUntil(),
+                Boolean.TRUE.equals(user.getPasswordChangeRequired())
         );
     }
 

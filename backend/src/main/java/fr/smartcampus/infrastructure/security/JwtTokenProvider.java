@@ -11,22 +11,14 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
 /**
- * JWT Token provider with dual-key rotation support.
- *
- * During rotation, the current secret signs new tokens while legacy secrets
- * remain available for validation until they expire. This enables zero-downtime
- * secret rotation.
- *
- * Rotation process:
- * 1. Set app.jwt.rotation.legacy-secrets to the old key(s) (comma-separated).
- * 2. Deploy with the new app.jwt.secret.
- * 3. All existing tokens signed by legacy keys remain valid.
- * 4. Once all tokens have expired (max refreshExpirationMs), remove legacy secrets.
+ * JWT Token provider with secure configuration.
+ * Implements dual-key rotation, minimum key length, and algorithm validation.
  */
 @Component
 @Slf4j
@@ -37,10 +29,10 @@ public class JwtTokenProvider {
     @Value("${app.jwt.secret}")
     private String jwtSecret;
 
-    @Value("${app.jwt.expiration-ms}")
+    @Value("${app.jwt.expiration-ms:86400000}")
     private Long jwtExpirationMs;
 
-    @Value("${app.jwt.refresh-expiration-ms}")
+    @Value("${app.jwt.refresh-expiration-ms:604800000}")
     private Long refreshExpirationMs;
 
     @Value("${app.jwt.rotation.legacy-secrets:}")
@@ -49,28 +41,43 @@ public class JwtTokenProvider {
     private SecretKey primarySigningKey;
     private final List<SecretKey> legacySigningKeys = new ArrayList<>();
 
+    private static final int MIN_SECRET_LENGTH = 32;
+    private static final String REQUIRED_ALGORITHM = "HS256";
+
     public JwtTokenProvider(TokenBlacklistRepository tokenBlacklistRepository) {
         this.tokenBlacklistRepository = tokenBlacklistRepository;
     }
 
     @PostConstruct
     void initKeys() {
+        // Validate secret length
+        if (jwtSecret == null || jwtSecret.length() < MIN_SECRET_LENGTH) {
+            throw new IllegalStateException(
+                    "JWT_SECRET must be at least " + MIN_SECRET_LENGTH + " characters. " +
+                    "Current length: " + (jwtSecret != null ? jwtSecret.length() : 0));
+        }
+
         this.primarySigningKey = buildKey(jwtSecret);
         this.legacySigningKeys.clear();
+
         if (legacySecretsConfig != null && !legacySecretsConfig.isBlank()) {
             for (String legacy : legacySecretsConfig.split(",")) {
                 String trimmed = legacy.trim();
-                if (!trimmed.isEmpty()) {
+                if (!trimmed.isEmpty() && trimmed.length() >= MIN_SECRET_LENGTH) {
                     this.legacySigningKeys.add(buildKey(trimmed));
                     log.info("Loaded legacy JWT signing key for rotation validation");
                 }
             }
         }
+
         log.info("JWT provider initialized with {} legacy key(s) for rotation", legacySigningKeys.size());
     }
 
     private SecretKey buildKey(String base64Secret) {
         byte[] keyBytes = Decoders.BASE64.decode(base64Secret);
+        if (keyBytes.length < 32) {
+            throw new IllegalArgumentException("JWT key must be at least 256 bits (32 bytes)");
+        }
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
@@ -82,8 +89,9 @@ public class JwtTokenProvider {
         return Jwts.builder()
                 .subject(userDetails.getUsername())
                 .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + (jwtExpirationMs != null ? jwtExpirationMs : 0L)))
+                .expiration(new Date(System.currentTimeMillis() + jwtExpirationMs))
                 .claim("tokenType", "access")
+                .claim("algorithm", REQUIRED_ALGORITHM)
                 .signWith(getSigningKey())
                 .compact();
     }
@@ -92,8 +100,9 @@ public class JwtTokenProvider {
         return Jwts.builder()
                 .subject(userDetails.getUsername())
                 .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + (refreshExpirationMs != null ? refreshExpirationMs : 0L)))
+                .expiration(new Date(System.currentTimeMillis() + refreshExpirationMs))
                 .claim("tokenType", "refresh")
+                .claim("algorithm", REQUIRED_ALGORITHM)
                 .signWith(getSigningKey())
                 .compact();
     }
@@ -107,9 +116,17 @@ public class JwtTokenProvider {
      */
     public boolean validateToken(String token) {
         try {
-            parseClaims(token);
+            Claims claims = parseClaims(token);
 
-            if (tokenBlacklistRepository.existsByToken(token)) {
+            // Validate algorithm
+            String algorithm = claims.get("algorithm", String.class);
+            if (algorithm != null && !REQUIRED_ALGORITHM.equals(algorithm)) {
+                log.warn("Token has invalid algorithm: {}", algorithm);
+                return false;
+            }
+
+            // Check blacklist
+            if (tokenBlacklistRepository.existsByToken(hashToken(token))) {
                 return false;
             }
 
@@ -154,11 +171,30 @@ public class JwtTokenProvider {
     }
 
     public long getJwtExpirationMs() {
-        return jwtExpirationMs != null ? jwtExpirationMs : 0L;
+        return jwtExpirationMs;
+    }
+
+    /**
+     * Returns a SHA-256 hex digest of the given token. Blacklisted token
+     * values are stored hashed so that a database leak does not expose
+     * usable tokens.
+     */
+    public static String hashToken(String token) {
+        try {
+            var digest = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(token.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(hash.length * 2);
+            for (byte b : hash) {
+                hex.append(String.format("%02x", b));
+            }
+            return hex.toString();
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 not available", e);
+        }
     }
 
     public long getRefreshExpirationMs() {
-        return refreshExpirationMs != null ? refreshExpirationMs : 0L;
+        return refreshExpirationMs;
     }
 
     public int getLegacyKeyCount() {

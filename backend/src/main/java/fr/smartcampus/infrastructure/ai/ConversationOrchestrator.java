@@ -9,6 +9,9 @@ import fr.smartcampus.infrastructure.persistence.repository.ai.AiCitationReposit
 import fr.smartcampus.infrastructure.persistence.repository.ai.AiConversationRepository;
 import fr.smartcampus.infrastructure.persistence.repository.ai.AiMessageRepository;
 import fr.smartcampus.infrastructure.persistence.repository.ai.AiPromptTemplateRepository;
+import fr.smartcampus.infrastructure.security.AiRateLimiter;
+import fr.smartcampus.infrastructure.security.AiResponseSanitizer;
+import fr.smartcampus.infrastructure.ai.PromptSecurityFilter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -19,8 +22,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * AI conversation orchestrator handling chat flow with RAG integration.
- * Includes prompt injection defense and proper error handling.
+ * AI conversation orchestrator with enterprise security controls.
+ * Implements prompt injection defense, rate limiting, and output sanitization.
  */
 @Service
 @RequiredArgsConstructor
@@ -34,27 +37,42 @@ public class ConversationOrchestrator {
     private final AiPromptTemplateRepository templateRepository;
     private final RetrievalService retrievalService;
     private final PromptSecurityFilter promptSecurityFilter;
+    private final AiResponseSanitizer responseSanitizer;
+    private final AiRateLimiter rateLimiter;
 
     private static final int MAX_HISTORY_MESSAGES = 10;
     private static final int MAX_CONTEXT_LENGTH = 8000;
+    private static final int MAX_MESSAGE_LENGTH = 10000;
 
     /**
-     * Process a chat message with RAG context and security validation.
+     * Process a chat message with full security controls.
      */
     @Transactional
     public ChatResult chat(Long organizationId, Long userId, String conversationId,
                            String message, String copilotType) {
         long startTime = System.currentTimeMillis();
 
+        // Validate input length
+        if (message == null || message.length() > MAX_MESSAGE_LENGTH) {
+            return createErrorResponse("Message exceeds maximum length", startTime);
+        }
+
+        // Sanitize input
+        String sanitizedMessage = promptSecurityFilter.sanitizeInput(message);
+
         // Security: Validate input for prompt injection
-        if (promptSecurityFilter.containsInjectionAttempt(message)) {
-            log.warn("Potential prompt injection detected from user {} in org {}", userId, organizationId);
-            return new ChatResult(
-                    null,
+        if (promptSecurityFilter.containsInjectionAttempt(sanitizedMessage)) {
+            log.warn("Prompt injection detected from user {} in org {}", userId, organizationId);
+            return createErrorResponse(
                     "I'm sorry, but I cannot process that request. Please ask a question about your academic work.",
-                    Collections.emptyList(),
-                    0, 0, System.currentTimeMillis() - startTime
-            );
+                    startTime);
+        }
+
+        // Rate limiting check
+        AiRateLimiter.RateLimitResult rateLimitResult = rateLimiter.checkRateLimit(userId, organizationId, 1000);
+        if (!rateLimitResult.isAllowed()) {
+            log.warn("Rate limit exceeded for user {} in org {}: {}", userId, organizationId, rateLimitResult.reason());
+            return createErrorResponse(rateLimitResult.reason(), startTime);
         }
 
         try {
@@ -67,13 +85,13 @@ public class ConversationOrchestrator {
                     .conversationId(conversation.getId())
                     .organizationId(organizationId)
                     .role(AiMessage.ROLE_USER)
-                    .content(message)
+                    .content(sanitizedMessage)
                     .build();
             messageRepository.save(userMessage);
 
             // Retrieve context from RAG with tenant isolation
             RetrievalService.RetrievalResult retrievalResult = retrievalService.hybridSearch(
-                    organizationId, message, null, 5);
+                    organizationId, sanitizedMessage, null, 5);
 
             // Build context from retrieved sources
             String context = buildContext(retrievalResult);
@@ -83,17 +101,26 @@ public class ConversationOrchestrator {
 
             // Prepare messages for LLM
             List<AiProvider.Message> messages = prepareMessages(
-                    template, conversation, context, message);
+                    template, conversation, context, sanitizedMessage);
 
             // Call AI provider with retry logic
             AiProvider.ChatResponse chatResponse = callAiProviderWithRetry(messages);
+
+            // SECURITY: Sanitize AI response before storing
+            String sanitizedContent = responseSanitizer.sanitize(chatResponse.content());
+
+            // Check for harmful content
+            if (responseSanitizer.containsHarmfulContent(chatResponse.content())) {
+                log.warn("Harmful content detected in AI response for user {}", userId);
+                sanitizedContent = "I apologize, but I cannot provide that information.";
+            }
 
             // Save assistant message
             AiMessage assistantMessage = AiMessage.builder()
                     .conversationId(conversation.getId())
                     .organizationId(organizationId)
                     .role(AiMessage.ROLE_ASSISTANT)
-                    .content(chatResponse.content())
+                    .content(sanitizedContent)
                     .tokenCount(chatResponse.outputTokens())
                     .model(chatResponse.model())
                     .provider(aiProvider.getName())
@@ -117,7 +144,7 @@ public class ConversationOrchestrator {
 
             return new ChatResult(
                     assistantMessage.getId(),
-                    chatResponse.content(),
+                    sanitizedContent,
                     citations,
                     chatResponse.inputTokens() + chatResponse.outputTokens(),
                     chatResponse.cost(),
@@ -125,20 +152,22 @@ public class ConversationOrchestrator {
             );
 
         } catch (Exception e) {
-            log.error("Chat failed for org={}, user={}: {}", organizationId, userId, e.getMessage(), e);
-            long totalLatency = System.currentTimeMillis() - startTime;
-            return new ChatResult(
-                    null,
+            log.error("Chat failed for org={}, user={}: {}", organizationId, userId, e.getMessage());
+            return createErrorResponse(
                     "I apologize, but I encountered an error processing your request. Please try again later.",
-                    Collections.emptyList(),
-                    0, 0, totalLatency
-            );
+                    startTime);
         }
     }
 
-    /**
-     * Call AI provider with retry logic for transient failures.
-     */
+    private ChatResult createErrorResponse(String message, long startTime) {
+        return new ChatResult(
+                null,
+                message,
+                Collections.emptyList(),
+                0, 0, System.currentTimeMillis() - startTime
+        );
+    }
+
     private AiProvider.ChatResponse callAiProviderWithRetry(List<AiProvider.Message> messages) {
         int maxRetries = 3;
         int retryCount = 0;
@@ -162,7 +191,7 @@ public class ConversationOrchestrator {
                 }
                 log.warn("AI provider call failed (attempt {}/{}): {}", retryCount, maxRetries, e.getMessage());
                 try {
-                    Thread.sleep(1000L * retryCount); // Exponential backoff
+                    Thread.sleep(1000L * retryCount);
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
                     throw new RuntimeException("Interrupted during retry", ie);
@@ -204,14 +233,13 @@ public class ConversationOrchestrator {
         StringBuilder context = new StringBuilder();
         context.append("Relevant context from the knowledge base:\n\n");
 
-        for (RetrievalService.RetrievalSource source : result.getSources()) {
+        for (RetrievalService.RetrievalResult.Source source : result.getSources()) {
             context.append(String.format("[Source: %s (relevance: %.2f)]\n%s\n\n",
                     source.getDocumentName(),
                     source.getScore(),
                     source.getContent()));
         }
 
-        // Truncate if too long
         String contextStr = context.toString();
         if (contextStr.length() > MAX_CONTEXT_LENGTH) {
             contextStr = contextStr.substring(0, MAX_CONTEXT_LENGTH) + "\n\n[Context truncated...]";
@@ -231,11 +259,9 @@ public class ConversationOrchestrator {
                                                       String context, String userMessage) {
         List<AiProvider.Message> messages = new ArrayList<>();
 
-        // System prompt with context
         String systemPrompt = template.renderSystemPrompt(Map.of("context", context));
         messages.add(new AiProvider.Message("system", systemPrompt));
 
-        // Conversation history (limited to prevent token overflow)
         List<AiMessage> history = messageRepository.findByConversationIdOrderByCreatedAtAsc(
                 conversation.getId());
         int start = Math.max(0, history.size() - MAX_HISTORY_MESSAGES);
@@ -244,7 +270,6 @@ public class ConversationOrchestrator {
             messages.add(new AiProvider.Message(msg.getRole(), msg.getContent()));
         }
 
-        // Current user message
         messages.add(new AiProvider.Message("user", userMessage));
 
         return messages;
@@ -254,7 +279,7 @@ public class ConversationOrchestrator {
         List<AiCitation> citations = new ArrayList<>();
 
         if (result.getSources() != null) {
-            for (RetrievalService.RetrievalSource source : result.getSources()) {
+            for (RetrievalService.RetrievalResult.Source source : result.getSources()) {
                 AiCitation citation = AiCitation.builder()
                         .messageId(message.getId())
                         .chunkId(source.getChunkId())

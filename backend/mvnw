@@ -20,6 +20,7 @@ fi
 # Execute Maven Wrapper
 exec java \
     $MAVEN_OPTS \
+    -Dmaven.multiModuleProjectDirectory="$MAVEN_PROJECTBASEDIR" \
     -classpath "$MAVEN_WRAPPER_JAR" \
     org.apache.maven.wrapper.MavenWrapperMain \
     "$@"

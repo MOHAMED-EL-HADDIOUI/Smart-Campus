@@ -8,9 +8,6 @@ import {
   Button,
   Grid,
   Avatar,
-  Divider,
-  Switch,
-  FormControlLabel,
   Alert,
   Snackbar,
 } from '@mui/material';

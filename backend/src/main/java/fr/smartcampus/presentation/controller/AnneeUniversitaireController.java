@@ -18,18 +18,18 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/v1/annees-universitaires")
+@RequestMapping("/v1/annees")
 @RequiredArgsConstructor
-@Tag(name = "AnneesUniversitaires", description = "Annee universitaire management")
+@Tag(name = "Annees Universitaires", description = "Academic year management")
 public class AnneeUniversitaireController extends BaseApiController {
 
     private final AnneeUniversitaireService anneeUniversitaireService;
 
     @GetMapping
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "List all annees universitaires")
+    @Operation(summary = "List all academic years")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Annees universitaires retrieved successfully")
+            @ApiResponse(responseCode = "200", description = "Academic years retrieved successfully")
     })
     public ResponseEntity<PaginatedResponse<AnneeUniversitaireResponse>> getAll(
             @RequestParam(defaultValue = "0") int page,
@@ -46,10 +46,10 @@ public class AnneeUniversitaireController extends BaseApiController {
 
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Get an annee universitaire by ID")
+    @Operation(summary = "Get an academic year by ID")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Annee universitaire found"),
-            @ApiResponse(responseCode = "404", description = "Annee universitaire not found")
+            @ApiResponse(responseCode = "200", description = "Academic year found"),
+            @ApiResponse(responseCode = "404", description = "Academic year not found")
     })
     public ResponseEntity<AnneeUniversitaireResponse> getById(@PathVariable Long id) {
         AnneeUniversitaire annee = anneeUniversitaireService.getById(id);
@@ -58,9 +58,9 @@ public class AnneeUniversitaireController extends BaseApiController {
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Create a new annee universitaire")
+    @Operation(summary = "Create a new academic year")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "201", description = "Annee universitaire created successfully"),
+            @ApiResponse(responseCode = "201", description = "Academic year created successfully"),
             @ApiResponse(responseCode = "400", description = "Invalid input")
     })
     public ResponseEntity<AnneeUniversitaireResponse> create(@Valid @RequestBody AnneeUniversitaireRequest request) {
@@ -75,17 +75,18 @@ public class AnneeUniversitaireController extends BaseApiController {
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Update an annee universitaire")
+    @Operation(summary = "Update an academic year")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Annee universitaire updated successfully"),
-            @ApiResponse(responseCode = "404", description = "Annee universitaire not found")
+            @ApiResponse(responseCode = "200", description = "Academic year updated successfully"),
+            @ApiResponse(responseCode = "404", description = "Academic year not found")
     })
-    public ResponseEntity<AnneeUniversitaireResponse> update(@PathVariable Long id,
-                                                              @Valid @RequestBody AnneeUniversitaireRequest request) {
+    public ResponseEntity<AnneeUniversitaireResponse> update(
+            @PathVariable Long id,
+            @RequestBody java.util.Map<String, Object> request) {
         AnneeUniversitaire updated = AnneeUniversitaire.builder()
-                .libelle(request.getLibelle())
-                .dateDebut(request.getDateDebut())
-                .dateFin(request.getDateFin())
+                .libelle((String) request.get("libelle"))
+                .dateDebut((java.time.LocalDate) request.get("dateDebut"))
+                .dateFin((java.time.LocalDate) request.get("dateFin"))
                 .build();
         AnneeUniversitaire result = anneeUniversitaireService.update(id, updated);
         return ResponseEntity.ok(toResponse(result));
@@ -93,10 +94,10 @@ public class AnneeUniversitaireController extends BaseApiController {
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Delete an annee universitaire")
+    @Operation(summary = "Delete an academic year")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "204", description = "Annee universitaire deleted successfully"),
-            @ApiResponse(responseCode = "404", description = "Annee universitaire not found")
+            @ApiResponse(responseCode = "204", description = "Academic year deleted successfully"),
+            @ApiResponse(responseCode = "404", description = "Academic year not found")
     })
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         anneeUniversitaireService.delete(id);
@@ -105,10 +106,14 @@ public class AnneeUniversitaireController extends BaseApiController {
 
     private AnneeUniversitaireResponse toResponse(AnneeUniversitaire a) {
         return AnneeUniversitaireResponse.builder()
-                .id(a.getId()).libelle(a.getLibelle())
-                .dateDebut(a.getDateDebut()).dateFin(a.getDateFin())
-                .createdAt(a.getCreatedAt()).updatedAt(a.getUpdatedAt())
+                .id(a.getId())
+                .libelle(a.getLibelle())
+                .dateDebut(a.getDateDebut())
+                .dateFin(a.getDateFin())
+                .createdAt(a.getCreatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(a.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(a.getUpdatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(a.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 }
-

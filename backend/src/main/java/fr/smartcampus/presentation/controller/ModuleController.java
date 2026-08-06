@@ -1,7 +1,6 @@
 package fr.smartcampus.presentation.controller;
 
 import fr.smartcampus.application.service.ModuleService;
-import fr.smartcampus.domain.entity.Accreditation;
 import fr.smartcampus.domain.entity.Module;
 import fr.smartcampus.shared.dto.PaginatedResponse;
 import fr.smartcampus.shared.dto.request.ModuleRequest;
@@ -57,58 +56,36 @@ public class ModuleController extends BaseApiController {
         return ResponseEntity.ok(toResponse(module));
     }
 
-    @GetMapping("/by-accreditation/{accreditationId}")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "List modules by accreditation")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Modules retrieved successfully"),
-            @ApiResponse(responseCode = "404", description = "Accreditation not found")
-    })
-    public ResponseEntity<PaginatedResponse<ModuleResponse>> getByAccreditation(
-            @PathVariable Long accreditationId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size,
-            @RequestParam(defaultValue = "id") String sortBy,
-            @RequestParam(defaultValue = "asc") String sortDir) {
-        Pageable pageable = createPageable(page, size, sortBy, sortDir);
-        PaginatedResponse<Module> result = moduleService.getByAccreditation(accreditationId, pageable);
-        PaginatedResponse<ModuleResponse> response = new PaginatedResponse<>(
-                result.getContent().stream().map(this::toResponse).toList(),
-                result.getPage(), result.getSize(), result.getTotalElements(), result.getTotalPages());
-        return ResponseEntity.ok(response);
-    }
-
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT', 'COORDINATOR')")
     @Operation(summary = "Create a new module")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Module created successfully"),
             @ApiResponse(responseCode = "400", description = "Invalid input")
     })
     public ResponseEntity<ModuleResponse> create(@Valid @RequestBody ModuleRequest request) {
-        Accreditation accreditation = new Accreditation();
-        accreditation.setId(request.getAccreditationId());
         Module module = Module.builder()
-                .titre(request.getTitre()).description(request.getDescription())
-                .accreditation(accreditation).build();
+                .titre(request.getTitre())
+                .description(request.getDescription())
+                .build();
         Module created = moduleService.create(module);
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT', 'COORDINATOR')")
     @Operation(summary = "Update a module")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Module updated successfully"),
             @ApiResponse(responseCode = "404", description = "Module not found")
     })
-    public ResponseEntity<ModuleResponse> update(@PathVariable Long id,
-                                                  @Valid @RequestBody ModuleRequest request) {
-        Accreditation accreditation = new Accreditation();
-        accreditation.setId(request.getAccreditationId());
+    public ResponseEntity<ModuleResponse> update(
+            @PathVariable Long id,
+            @RequestBody java.util.Map<String, Object> request) {
         Module updated = Module.builder()
-                .titre(request.getTitre()).description(request.getDescription())
-                .accreditation(accreditation).build();
+                .titre((String) request.get("titre"))
+                .description((String) request.get("description"))
+                .build();
         Module result = moduleService.update(id, updated);
         return ResponseEntity.ok(toResponse(result));
     }
@@ -127,10 +104,14 @@ public class ModuleController extends BaseApiController {
 
     private ModuleResponse toResponse(Module m) {
         return ModuleResponse.builder()
-                .id(m.getId()).titre(m.getTitre()).description(m.getDescription())
+                .id(m.getId())
+                .titre(m.getTitre())
+                .description(m.getDescription())
                 .accreditationId(m.getAccreditation() != null ? m.getAccreditation().getId() : null)
-                .createdAt(m.getCreatedAt()).updatedAt(m.getUpdatedAt())
+                .createdAt(m.getCreatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(m.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(m.getUpdatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(m.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 }
-

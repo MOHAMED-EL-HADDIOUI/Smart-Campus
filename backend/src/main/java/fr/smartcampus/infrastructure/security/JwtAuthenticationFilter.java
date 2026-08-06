@@ -15,6 +15,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
@@ -26,6 +27,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String AUTHORIZATION_HEADER = "Authorization";
     private static final String BEARER_PREFIX = "Bearer ";
 
+    /** URIs a password-change-required account may still reach. */
+    private static final Set<String> PASSWORD_CHANGE_ALLOWED_PATHS = Set.of(
+            "/api/v1/auth/change-password",
+            "/api/v1/auth/refresh",
+            "/api/v1/auth/logout"
+    );
+
     @Override
     protected void doFilterInternal(
             @NonNull HttpServletRequest request,
@@ -34,7 +42,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     ) throws ServletException, IOException {
         String token = extractToken(request);
 
-        if (StringUtils.hasText(token) && jwtTokenProvider.validateToken(token)) {
+        // SECURITY: only access tokens may authenticate API requests.
+        // Refresh tokens are rejected here even though they are signed with the
+        // same key - otherwise a stolen/revoked refresh token would grant
+        // full API access until its 7-day expiry.
+        if (StringUtils.hasText(token)
+                && jwtTokenProvider.validateToken(token)
+                && !jwtTokenProvider.isRefreshToken(token)) {
             String username = jwtTokenProvider.getUsernameFromToken(token);
             UserDetails userDetails = customUserDetailsService.loadUserByUsername(username);
 
@@ -46,6 +60,20 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     );
             authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
             SecurityContextHolder.getContext().setAuthentication(authentication);
+
+            // SECURITY: accounts flagged as requiring a password change may
+            // only reach the auth endpoints; everything else is blocked until
+            // the password has been changed.
+            if (userDetails instanceof UserPrincipal principal
+                    && principal.isPasswordChangeRequired()
+                    && !PASSWORD_CHANGE_ALLOWED_PATHS.contains(request.getRequestURI())) {
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                response.setContentType("application/json");
+                response.getWriter().write(
+                        "{\"error\":\"PASSWORD_CHANGE_REQUIRED\","
+                                + "\"message\":\"You must change your password before continuing.\"}");
+                return;
+            }
         }
 
         filterChain.doFilter(request, response);

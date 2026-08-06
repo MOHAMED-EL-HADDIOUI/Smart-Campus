@@ -7,6 +7,8 @@ import fr.smartcampus.infrastructure.persistence.repository.*;
 import fr.smartcampus.shared.dto.PaginatedResponse;
 import fr.smartcampus.shared.enums.*;
 import fr.smartcampus.shared.exception.ResourceNotFoundException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -18,6 +20,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -34,6 +37,7 @@ public class AutomationController extends BaseApiController {
     private final BusinessRuleRepository businessRuleRepository;
     private final AutomationTriggerRepository automationTriggerRepository;
     private final RuleEngineService ruleEngineService;
+    private final ObjectMapper objectMapper;
 
     // ========== Workflow CRUD ==========
 
@@ -275,12 +279,31 @@ public class AutomationController extends BaseApiController {
 
     @PostMapping("/triggers")
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Create a trigger")
+    @Operation(summary = "Create a trigger (webhook triggers get an auto-generated secret)")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Trigger created successfully")
     })
     public ResponseEntity<AutomationTrigger> createTrigger(@RequestBody AutomationTrigger trigger) {
+        if (trigger.getType() == TriggerType.WEBHOOK) {
+            try {
+                Map<String, Object> config = trigger.getConfig() != null
+                        ? objectMapper.readValue(trigger.getConfig(), new TypeReference<>() {})
+                        : new HashMap<>();
+                // SECURITY: auto-generate a per-trigger webhook secret used to
+                // verify HMAC signatures on incoming webhook calls.
+                config.putIfAbsent("webhookSecret", generateWebhookSecret());
+                trigger.setConfig(objectMapper.writeValueAsString(config));
+            } catch (Exception e) {
+                throw new IllegalStateException("Invalid webhook trigger config", e);
+            }
+        }
         return ResponseEntity.ok(automationTriggerRepository.save(trigger));
+    }
+
+    private static String generateWebhookSecret() {
+        byte[] bytes = new byte[32];
+        new SecureRandom().nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
     @DeleteMapping("/triggers/{id}")
@@ -305,7 +328,7 @@ public class AutomationController extends BaseApiController {
             @ApiResponse(responseCode = "200", description = "Trigger tested successfully")
     })
     public ResponseEntity<Map<String, Object>> testTrigger(@RequestBody Map<String, Object> payload) {
-        Map<String, Object> result = automationService.handleWebhook(
+        Map<String, Object> result = automationService.simulateWebhook(
                 (String) payload.get("webhookId"),
                 payload);
         return ResponseEntity.ok(result);
@@ -328,14 +351,16 @@ public class AutomationController extends BaseApiController {
     // ========== Webhooks ==========
 
     @PostMapping("/webhooks/{webhookId}")
-    @Operation(summary = "Receive webhook")
+    @Operation(summary = "Receive webhook (HMAC-SHA256 signature required)")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Webhook received")
+            @ApiResponse(responseCode = "200", description = "Webhook received"),
+            @ApiResponse(responseCode = "401", description = "Missing or invalid signature")
     })
     public ResponseEntity<Map<String, Object>> handleWebhook(
             @PathVariable String webhookId,
-            @RequestBody Map<String, Object> payload) {
-        Map<String, Object> result = automationService.handleWebhook(webhookId, payload);
+            @RequestHeader(value = "X-Webhook-Signature", required = false) String signature,
+            @RequestBody String rawBody) {
+        Map<String, Object> result = automationService.handleWebhook(webhookId, rawBody, signature);
         return ResponseEntity.ok(result);
     }
 }

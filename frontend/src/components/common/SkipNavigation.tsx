@@ -1,11 +1,11 @@
-import React from 'react';
+import type { FC } from 'react';
 import { Box, Link } from '@mui/material';
 
 /**
  * Skip navigation link for keyboard accessibility.
  * Allows keyboard users to skip repetitive navigation links.
  */
-const SkipNavigation: React.FC = () => {
+const SkipNavigation: FC = () => {
   return (
     <Box
       component="nav"

@@ -2,6 +2,7 @@ package fr.smartcampus.domain.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.Where;
@@ -16,7 +17,7 @@ import java.util.List;
 @AllArgsConstructor
 @SQLDelete(sql = "UPDATE element_de_module SET deleted = true WHERE id = ?")
 @Where(clause = "deleted = false")
-@Builder
+@SuperBuilder
 public class ElementDeModule extends BaseEntity {
 
     @Id

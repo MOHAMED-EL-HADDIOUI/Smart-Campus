@@ -2,7 +2,6 @@ package fr.smartcampus.presentation.controller;
 
 import fr.smartcampus.application.service.DiplomeService;
 import fr.smartcampus.domain.entity.Diplome;
-import fr.smartcampus.domain.entity.EnseignantVacataire;
 import fr.smartcampus.shared.dto.PaginatedResponse;
 import fr.smartcampus.shared.dto.request.DiplomeRequest;
 import fr.smartcampus.shared.dto.response.DiplomeResponse;
@@ -21,7 +20,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/v1/diplomes")
 @RequiredArgsConstructor
-@Tag(name = "Diplomes", description = "Diplome management")
+@Tag(name = "Diplomes", description = "Diploma management")
 public class DiplomeController extends BaseApiController {
 
     private final DiplomeService diplomeService;
@@ -57,27 +56,6 @@ public class DiplomeController extends BaseApiController {
         return ResponseEntity.ok(toResponse(diplome));
     }
 
-    @GetMapping("/by-enseignant/{enseignantId}")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "List diplomes by enseignant vacataire")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Diplomes retrieved successfully"),
-            @ApiResponse(responseCode = "404", description = "Enseignant not found")
-    })
-    public ResponseEntity<PaginatedResponse<DiplomeResponse>> getByEnseignant(
-            @PathVariable Long enseignantId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size,
-            @RequestParam(defaultValue = "id") String sortBy,
-            @RequestParam(defaultValue = "asc") String sortDir) {
-        Pageable pageable = createPageable(page, size, sortBy, sortDir);
-        PaginatedResponse<Diplome> result = diplomeService.getByEnseignant(enseignantId, pageable);
-        PaginatedResponse<DiplomeResponse> response = new PaginatedResponse<>(
-                result.getContent().stream().map(this::toResponse).toList(),
-                result.getPage(), result.getSize(), result.getTotalElements(), result.getTotalPages());
-        return ResponseEntity.ok(response);
-    }
-
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT')")
     @Operation(summary = "Create a new diplome")
@@ -86,11 +64,10 @@ public class DiplomeController extends BaseApiController {
             @ApiResponse(responseCode = "400", description = "Invalid input")
     })
     public ResponseEntity<DiplomeResponse> create(@Valid @RequestBody DiplomeRequest request) {
-        EnseignantVacataire vacataire = new EnseignantVacataire();
-        vacataire.setId(request.getEnseignantVacataireId());
         Diplome diplome = Diplome.builder()
-                .anneeObtention(request.getAnneeObtention()).type(request.getType())
-                .enseignantVacataire(vacataire).build();
+                .anneeObtention(request.getAnneeObtention())
+                .type(request.getType())
+                .build();
         Diplome created = diplomeService.create(diplome);
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
     }
@@ -102,13 +79,13 @@ public class DiplomeController extends BaseApiController {
             @ApiResponse(responseCode = "200", description = "Diplome updated successfully"),
             @ApiResponse(responseCode = "404", description = "Diplome not found")
     })
-    public ResponseEntity<DiplomeResponse> update(@PathVariable Long id,
-                                                   @Valid @RequestBody DiplomeRequest request) {
-        EnseignantVacataire vacataire = new EnseignantVacataire();
-        vacataire.setId(request.getEnseignantVacataireId());
+    public ResponseEntity<DiplomeResponse> update(
+            @PathVariable Long id,
+            @RequestBody java.util.Map<String, Object> request) {
         Diplome updated = Diplome.builder()
-                .anneeObtention(request.getAnneeObtention()).type(request.getType())
-                .enseignantVacataire(vacataire).build();
+                .anneeObtention(request.get("anneeObtention") != null ? java.time.Year.parse(request.get("anneeObtention").toString()) : null)
+                .type(request.get("type") != null ? fr.smartcampus.shared.enums.TypeDiplome.valueOf((String) request.get("type")) : null)
+                .build();
         Diplome result = diplomeService.update(id, updated);
         return ResponseEntity.ok(toResponse(result));
     }
@@ -127,10 +104,14 @@ public class DiplomeController extends BaseApiController {
 
     private DiplomeResponse toResponse(Diplome d) {
         return DiplomeResponse.builder()
-                .id(d.getId()).anneeObtention(d.getAnneeObtention()).type(d.getType())
+                .id(d.getId())
+                .anneeObtention(d.getAnneeObtention())
+                .type(d.getType())
                 .enseignantVacataireId(d.getEnseignantVacataire() != null ? d.getEnseignantVacataire().getId() : null)
-                .createdAt(d.getCreatedAt()).updatedAt(d.getUpdatedAt())
+                .createdAt(d.getCreatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(d.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(d.getUpdatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(d.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 }
-

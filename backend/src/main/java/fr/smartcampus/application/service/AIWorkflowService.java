@@ -25,6 +25,8 @@ import java.util.stream.Collectors;
 @Slf4j
 public class AIWorkflowService {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(AIWorkflowService.class);
+
     private final AIWorkflowRepository workflowRepository;
     private final AIExecutionLogRepository executionLogRepository;
     private final AIGateway aiGateway;
@@ -204,22 +206,10 @@ public class AIWorkflowService {
                               String output, String provider, String model, int tokens,
                               Double cost, long latencyMs, boolean success, String error,
                               Long tenantId, Long userId) {
-        AIExecutionLog logEntry = AIExecutionLog.builder()
-                .executionType(type)
-                .entityId(entityId)
-                .entityType(entityType)
-                .input(input)
-                .output(output)
-                .provider(provider)
-                .model(model)
-                .tokensUsed(tokens)
-                .cost(cost)
-                .latencyMs(latencyMs)
-                .success(success)
-                .errorMessage(error)
-                .tenantId(tenantId)
-                .userId(userId)
-                .build();
+        AIExecutionLog logEntry = AIExecutionLog.create(
+                type, entityId, entityType, input, output,
+                provider, model, tokens, cost, latencyMs,
+                success, error, tenantId, userId);
         executionLogRepository.save(logEntry);
     }
 }

@@ -73,7 +73,7 @@ class AnalyticsServiceTest {
 
         Map<String, Object> result = analyticsService.getGraduationAnalytics();
 
-        assertThat(result.get("graduationRate")).isEqualTo(0);
+        assertThat(result.get("graduationRate")).isEqualTo(0.0);
     }
 
     @Test

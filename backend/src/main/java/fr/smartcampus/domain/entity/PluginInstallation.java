@@ -4,10 +4,11 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.Where;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDateTime;
 
-@Entity
+@Entity(name = "CampusPluginInstallation")
 @Table(name = "plugin_installations")
 @AttributeOverride(name = "optimisticLockVersion", column = @Column(name = "version_row"))
 @Data
@@ -15,7 +16,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @SQLDelete(sql = "UPDATE plugin_installations SET deleted = true WHERE id = ?")
 @Where(clause = "deleted = false")
-@Builder
+@SuperBuilder
 public class PluginInstallation extends BaseEntity {
 
     @Id

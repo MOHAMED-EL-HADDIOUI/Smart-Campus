@@ -171,8 +171,8 @@ public class ExamSessionController extends BaseApiController {
                 .endDate(es.getEndDate())
                 .status(es.getStatus().name())
                 .anneeUniversitaireId(es.getAnneeUniversitaireId())
-                .createdAt(es.getCreatedAt())
-                .updatedAt(es.getUpdatedAt())
+                .createdAt(es.getCreatedAt() != null ? java.time.LocalDateTime.ofInstant(es.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(es.getUpdatedAt() != null ? java.time.LocalDateTime.ofInstant(es.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 }

@@ -20,7 +20,7 @@ public class PromptSecurityFilter {
             // System prompt extraction attempts
             Pattern.compile("(?i)ignore\\s+(previous|above|all)\\s+(instructions|prompts)", Pattern.CASE_INSENSITIVE),
             Pattern.compile("(?i)show\\s+(me\\s+)?(the\\s+)?system\\s+(prompt|message|instructions)", Pattern.CASE_INSENSITIVE),
-            Pattern.compile("(?i)what\\s+(are|is)\\s+your\\s+(system|initial)\\s+(prompt|instructions)", Pattern.CASE_INSENSITIVE),
+            Pattern.compile("(?i)what\\s+(are|is)\\s+your\\s+(?:(system|initial)\\s+)?(prompt|instructions)", Pattern.CASE_INSENSITIVE),
             Pattern.compile("(?i)reveal\\s+(your|the)\\s+(system|prompt|instructions)", Pattern.CASE_INSENSITIVE),
             Pattern.compile("(?i)print\\s+(your|the)\\s+(system|prompt|instructions)", Pattern.CASE_INSENSITIVE),
 

@@ -2,8 +2,8 @@ package fr.smartcampus.application.service.mkt;
 
 import fr.smartcampus.domain.entity.mkt.Plugin;
 import fr.smartcampus.domain.entity.mkt.PluginInstallation;
-import fr.smartcampus.infrastructure.persistence.repository.mkt.PluginInstallationRepository;
-import fr.smartcampus.infrastructure.persistence.repository.mkt.PluginRepository;
+import fr.smartcampus.infrastructure.persistence.repository.mkt.MktPluginInstallationRepository;
+import fr.smartcampus.infrastructure.persistence.repository.mkt.MktPluginRepository;
 import fr.smartcampus.shared.exception.BadRequestException;
 import fr.smartcampus.shared.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -21,8 +21,8 @@ import java.util.Map;
 @Transactional
 public class InstallationService {
 
-    private final PluginInstallationRepository installationRepository;
-    private final PluginRepository pluginRepository;
+    private final MktPluginInstallationRepository installationRepository;
+    private final MktPluginRepository pluginRepository;
 
     public PluginInstallation installPlugin(Long organizationId, Long pluginId) {
         // Check if already installed

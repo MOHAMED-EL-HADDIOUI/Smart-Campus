@@ -28,9 +28,9 @@ public interface PluginInstallationRepository extends JpaRepository<PluginInstal
 
     long countByTenantId(Long tenantId);
 
-    @Query("SELECT pi FROM PluginInstallation pi WHERE pi.tenantId = :tenantId AND pi.enabled = true")
+    @Query("SELECT pi FROM CampusPluginInstallation pi WHERE pi.tenantId = :tenantId AND pi.enabled = true")
     List<PluginInstallation> findActiveInstallationsByTenantId(@Param("tenantId") Long tenantId);
 
-    @Query("SELECT pi FROM PluginInstallation pi WHERE pi.pluginId = :pluginId AND pi.enabled = true")
+    @Query("SELECT pi FROM CampusPluginInstallation pi WHERE pi.pluginId = :pluginId AND pi.enabled = true")
     List<PluginInstallation> findActiveInstallationsByPluginId(@Param("pluginId") Long pluginId);
 }

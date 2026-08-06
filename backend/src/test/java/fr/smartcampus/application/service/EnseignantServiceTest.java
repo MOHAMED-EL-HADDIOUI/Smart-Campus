@@ -137,14 +137,14 @@ class EnseignantServiceTest {
     }
 
     @Test
-    void searchByNomOrPrenom_shouldReturnMatchingEnseignants() {
+void searchByNomOrPrenom_shouldReturnMatchingEnseignants() {
         Enseignant e1 = Enseignant.builder().id(1L).nom("Dupont").prenom("Jean").email("a@b.com").build();
-        Enseignant e2 = Enseignant.builder().id(2L).nom("Martin").prenom("Pierre").email("b@b.com").build();
         Enseignant e3 = Enseignant.builder().id(3L).nom("Dupont").prenom("Marie").email("c@b.com").build();
 
         Pageable pageable = PageRequest.of(0, 10);
-        Page<Enseignant> page = new PageImpl<>(List.of(e1, e2, e3), pageable, 3);
-        when(enseignantRepository.findAll(pageable)).thenReturn(page);
+        Page<Enseignant> page = new PageImpl<>(List.of(e1, e3), pageable, 2);
+        when(enseignantRepository.findByNomContainingIgnoreCaseOrPrenomContainingIgnoreCaseOrEmailContainingIgnoreCase(
+                "dupont", "dupont", "dupont", pageable)).thenReturn(page);
 
         PaginatedResponse<Enseignant> result = enseignantService.search("dupont", pageable);
 

@@ -24,7 +24,7 @@ public class PromptService {
 
     public PromptTemplate createTemplate(PromptTemplate template) {
         PromptTemplate saved = promptTemplateRepository.save(template);
-        log.info("Created prompt template: {} (v{})", saved.getName(), saved.getVersion());
+        log.info("Created prompt template: {} (v{})", saved.getName(), saved.getTemplateVersion());
         return saved;
     }
 

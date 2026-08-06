@@ -125,10 +125,13 @@ public class ElementDeModuleController extends BaseApiController {
 
     private ElementDeModuleResponse toResponse(ElementDeModule e) {
         return ElementDeModuleResponse.builder()
-                .id(e.getId()).titre(e.getTitre())
+                .id(e.getId())
+                .titre(e.getTitre())
                 .moduleId(e.getModule() != null ? e.getModule().getId() : null)
-                .createdAt(e.getCreatedAt()).updatedAt(e.getUpdatedAt())
+                .createdAt(e.getCreatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(e.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(e.getUpdatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(e.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 }
-

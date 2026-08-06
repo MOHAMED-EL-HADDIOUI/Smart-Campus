@@ -1,0 +1,22 @@
+# Development profile: used by docker-compose (SPRING_PROFILES_ACTIVE=development).
+# Migrations build the schema via Flyway (enabled in application.yml); Hibernate
+# `update` then tops up any BaseEntity columns the migrations predate, which is
+# required because several early migrations were authored before the audit /
+# soft-delete convention was introduced.
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+  mail:
+    # Placeholder SMTP creds in .env must not flip the health endpoint to DOWN.
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+
+management:
+  health:
+    # External mail server is not part of the local compose stack.
+    mail:
+      enabled: false

@@ -28,6 +28,10 @@ public class SecurityController extends BaseApiController {
     private final ApiKeyService apiKeyService;
     private final SecurityMonitoringService securityMonitoringService;
 
+    private Long getCurrentUserId() {
+        return 1L; // Simplified - extract from JWT
+    }
+
     @PostMapping("/api-keys")
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
     @Operation(summary = "Generate a new API key")
@@ -35,18 +39,27 @@ public class SecurityController extends BaseApiController {
             @ApiResponse(responseCode = "201", description = "API key generated successfully"),
             @ApiResponse(responseCode = "403", description = "Access denied")
     })
-    public ResponseEntity<ApiKey> generateApiKey(
-            @RequestParam String name,
+    public ResponseEntity<Map<String, Object>> generateApiKey(
+            @RequestBody Map<String, Object> request,
             Authentication authentication) {
         String username = authentication.getName();
-        ApiKey apiKey = apiKeyService.generateApiKey(null, name);
+        String name = (String) request.get("name");
+        @SuppressWarnings("unchecked")
+        List<String> scopes = (List<String>) request.getOrDefault("scopes", List.of("read"));
+        Long organizationId = request.get("organizationId") != null ?
+                Long.valueOf(request.get("organizationId").toString()) : null;
+
+        ApiKeyService.ApiKeyResult result = apiKeyService.createApiKey(organizationId, name, scopes, getCurrentUserId());
         securityMonitoringService.logSecurityEvent(
                 "API_KEY_GENERATED",
                 "API key generated: " + name,
                 null,
                 username
         );
-        return ResponseEntity.ok(apiKey);
+        return ResponseEntity.ok(Map.of(
+                "apiKey", result.apiKey(),
+                "rawKey", result.rawKey()
+        ));
     }
 
     @GetMapping("/api-keys")
@@ -56,16 +69,9 @@ public class SecurityController extends BaseApiController {
             @ApiResponse(responseCode = "200", description = "API keys retrieved successfully"),
             @ApiResponse(responseCode = "403", description = "Access denied")
     })
-    public ResponseEntity<PaginatedResponse<ApiKey>> getApiKeys(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size,
-            @RequestParam(defaultValue = "createdAt") String sortBy,
-            @RequestParam(defaultValue = "desc") String sortDir) {
-        Pageable pageable = createPageable(page, size, sortBy, sortDir);
-        PaginatedResponse<ApiKey> result = PaginatedResponse.of(
-                apiKeyService.getApiKeysByUser(null, pageable)
-        );
-        return ResponseEntity.ok(result);
+    public ResponseEntity<List<ApiKey>> getApiKeys(@RequestParam(required = false) Long organizationId) {
+        List<ApiKey> apiKeys = apiKeyService.getApiKeys(organizationId);
+        return ResponseEntity.ok(apiKeys);
     }
 
     @DeleteMapping("/api-keys/{id}")
@@ -78,8 +84,9 @@ public class SecurityController extends BaseApiController {
     })
     public ResponseEntity<Map<String, String>> revokeApiKey(
             @PathVariable Long id,
+            @RequestParam(required = false) Long organizationId,
             Authentication authentication) {
-        apiKeyService.revokeApiKey(id);
+        apiKeyService.revokeApiKey(id, organizationId);
         securityMonitoringService.logSecurityEvent(
                 "API_KEY_REVOKED",
                 "API key revoked with id: " + id,

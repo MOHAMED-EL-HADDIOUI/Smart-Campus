@@ -169,7 +169,7 @@ public class PluginController extends BaseApiController {
     public ResponseEntity<PluginResponse> create(@Valid @RequestBody PluginRequest request) {
         Plugin plugin = Plugin.builder()
                 .name(request.getName())
-                .version(request.getVersion())
+                .versionNumber(request.getVersion())
                 .description(request.getDescription())
                 .author(request.getAuthor())
                 .type(PluginType.valueOf(request.getType()))
@@ -193,7 +193,7 @@ public class PluginController extends BaseApiController {
                                                   @Valid @RequestBody PluginRequest request) {
         Plugin updated = Plugin.builder()
                 .name(request.getName())
-                .version(request.getVersion())
+                .versionNumber(request.getVersion())
                 .description(request.getDescription())
                 .author(request.getAuthor())
                 .type(request.getType() != null ? PluginType.valueOf(request.getType()) : null)
@@ -282,7 +282,7 @@ public class PluginController extends BaseApiController {
             @Valid @RequestBody PluginVersionRequest request) {
         PluginVersion version = PluginVersion.builder()
                 .pluginId(pluginId)
-                .version(request.getVersion())
+                .versionNumber(request.getVersion())
                 .changelog(request.getChangelog())
                 .downloadUrl(request.getDownloadUrl())
                 .build();
@@ -385,7 +385,7 @@ public class PluginController extends BaseApiController {
         return PluginResponse.builder()
                 .id(p.getId())
                 .name(p.getName())
-                .version(p.getVersion())
+                .version(p.getVersionNumber())
                 .description(p.getDescription())
                 .author(p.getAuthor())
                 .type(p.getType() != null ? p.getType().name() : null)
@@ -396,8 +396,10 @@ public class PluginController extends BaseApiController {
                 .downloadUrl(p.getDownloadUrl())
                 .installCount(p.getInstallCount())
                 .rating(p.getRating())
-                .createdAt(p.getCreatedAt())
-                .updatedAt(p.getUpdatedAt())
+                .createdAt(p.getCreatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(p.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(p.getUpdatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(p.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 
@@ -405,12 +407,15 @@ public class PluginController extends BaseApiController {
         return PluginVersionResponse.builder()
                 .id(v.getId())
                 .pluginId(v.getPluginId())
-                .version(v.getVersion())
+                .version(v.getVersionNumber())
                 .changelog(v.getChangelog())
                 .downloadUrl(v.getDownloadUrl())
-                .publishedAt(v.getPublishedAt())
-                .createdAt(v.getCreatedAt())
-                .updatedAt(v.getUpdatedAt())
+                .publishedAt(v.getPublishedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(v.getPublishedAt(), java.time.ZoneId.systemDefault()) : null)
+                .createdAt(v.getCreatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(v.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(v.getUpdatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(v.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 
@@ -422,8 +427,10 @@ public class PluginController extends BaseApiController {
                 .installedAt(i.getInstalledAt())
                 .enabled(i.isEnabled())
                 .config(i.getConfig())
-                .createdAt(i.getCreatedAt())
-                .updatedAt(i.getUpdatedAt())
+                .createdAt(i.getCreatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(i.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(i.getUpdatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(i.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 }

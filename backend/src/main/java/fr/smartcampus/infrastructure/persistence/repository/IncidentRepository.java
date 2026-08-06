@@ -23,12 +23,12 @@ public interface IncidentRepository extends JpaRepository<Incident, Long> {
 
     Page<Incident> findByAssignedTo(String assignedTo, Pageable pageable);
 
-    @Query("SELECT i FROM Incident i WHERE i.status IN ('OPEN', 'INVESTIGATING') AND i.deleted = false ORDER BY CASE i.severity WHEN 'P1' THEN 1 WHEN 'P2' THEN 2 WHEN 'P3' THEN 3 ELSE 4 END")
+    @Query("SELECT i FROM CampusIncident i WHERE i.status IN ('OPEN', 'INVESTIGATING') AND i.deleted = false ORDER BY CASE i.severity WHEN 'P1' THEN 1 WHEN 'P2' THEN 2 WHEN 'P3' THEN 3 ELSE 4 END")
     List<Incident> findActiveIncidents();
 
-    @Query("SELECT COUNT(i) FROM Incident i WHERE i.status = :status AND i.deleted = false")
+    @Query("SELECT COUNT(i) FROM CampusIncident i WHERE i.status = :status AND i.deleted = false")
     long countByStatus(@Param("status") IncidentStatus status);
 
-    @Query("SELECT i.severity, COUNT(i) FROM Incident i WHERE i.deleted = false GROUP BY i.severity")
+    @Query("SELECT i.severity, COUNT(i) FROM CampusIncident i WHERE i.deleted = false GROUP BY i.severity")
     List<Object[]> countBySeverityGrouped();
 }

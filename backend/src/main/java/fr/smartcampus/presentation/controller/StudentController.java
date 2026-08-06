@@ -270,8 +270,10 @@ public class StudentController extends BaseApiController {
                 .ectsCredits(s.getEctsCredits())
                 .filiereId(s.getFiliereId())
                 .userId(s.getUserId())
-                .createdAt(s.getCreatedAt())
-                .updatedAt(s.getUpdatedAt())
+                .createdAt(s.getCreatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(s.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(s.getUpdatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(s.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 

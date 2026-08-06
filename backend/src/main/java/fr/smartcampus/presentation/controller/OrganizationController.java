@@ -154,15 +154,23 @@ public class OrganizationController extends BaseApiController {
                 .primaryColor(org.getPrimaryColor())
                 .isActive(org.isActive())
                 .subscriptionStatus(org.getSubscriptionStatus())
-                .trialEndsAt(org.getTrialEndsAt())
-                .createdAt(org.getCreatedAt())
-                .updatedAt(org.getUpdatedAt())
+                .trialEndsAt(org.getTrialEndsAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(org.getTrialEndsAt(), java.time.ZoneId.systemDefault()) : null)
+                .createdAt(org.getCreatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(org.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(org.getUpdatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(org.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 
     private Long getCurrentUserId(Authentication authentication) {
-        // Extract user ID from authentication
-        // This would typically come from JWT claims
-        return 1L; // Simplified
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new org.springframework.security.access.AccessDeniedException("Authentication required");
+        }
+        Object principal = authentication.getPrincipal();
+        if (principal instanceof fr.smartcampus.infrastructure.security.UserPrincipal userPrincipal) {
+            return userPrincipal.getId();
+        }
+        throw new org.springframework.security.access.AccessDeniedException("Unable to extract user ID from authentication");
     }
 }

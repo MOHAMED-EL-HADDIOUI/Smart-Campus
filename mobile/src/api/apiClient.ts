@@ -1,8 +1,21 @@
 import axios, { AxiosInstance, AxiosError } from 'axios';
+import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-const API_BASE_URL = 'https://api.smartcampus.com';
+// Configurable API base URL. Resolution order:
+// 1. EXPO_PUBLIC_API_URL env var (build-time, recommended)
+// 2. app.json "expo.extra.apiUrl" (per-environment config)
+// 3. production fallback
+const DEFAULT_API_BASE_URL = 'https://api.smartcampus.example.com';
+
+function resolveApiBaseUrl(): string {
+  const fromEnv = process.env.EXPO_PUBLIC_API_URL;
+  const fromAppConfig = Constants.expoConfig?.extra?.apiUrl as string | undefined;
+  return (fromEnv || fromAppConfig || DEFAULT_API_BASE_URL).replace(/\/+$/, '');
+}
+
+const API_BASE_URL = resolveApiBaseUrl();
 
 class ApiClient {
   private client: AxiosInstance;

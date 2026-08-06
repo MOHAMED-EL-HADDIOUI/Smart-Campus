@@ -38,7 +38,26 @@ public class AiStreamingService {
     @Value("${ai.openai.default-model:gpt-4o-mini}")
     private String defaultModel;
 
-    private final ExecutorService executor = Executors.newCachedThreadPool();
+    // SECURITY: bounded fixed pool (unbounded cached pool allowed thread
+    // exhaustion from concurrent streaming requests).
+    private final ExecutorService executor = Executors.newFixedThreadPool(
+            Math.max(2, Math.min(Runtime.getRuntime().availableProcessors(), 16)),
+            new java.util.concurrent.ThreadFactory() {
+                private final java.util.concurrent.atomic.AtomicInteger counter =
+                        new java.util.concurrent.atomic.AtomicInteger(0);
+
+                @Override
+                public Thread newThread(Runnable r) {
+                    Thread t = new Thread(r, "ai-streaming-" + counter.incrementAndGet());
+                    t.setDaemon(true);
+                    return t;
+                }
+            });
+
+    @jakarta.annotation.PreDestroy
+    void shutdownExecutor() {
+        executor.shutdownNow();
+    }
 
     /**
      * Create an SSE emitter for streaming AI responses.
@@ -66,6 +85,8 @@ public class AiStreamingService {
                 connection.setRequestProperty("Authorization", "Bearer " + apiKey);
                 connection.setDoOutput(true);
                 connection.setChunkedStreamingMode(1024);
+                connection.setConnectTimeout(10000);
+                connection.setReadTimeout(60000);
 
                 // Write request body
                 String jsonBody = objectMapper.writeValueAsString(requestBody);
@@ -113,11 +134,12 @@ public class AiStreamingService {
                 emitter.complete();
 
             } catch (Exception e) {
-                log.error("Streaming chat error: {}", e.getMessage());
+                log.error("Streaming chat error", e);
                 try {
+                    // SECURITY: do not leak internal exception details to the client.
                     emitter.send(SseEmitter.event()
                             .name("error")
-                            .data(Map.of("error", "Streaming failed: " + e.getMessage())));
+                            .data(Map.of("error", "Streaming failed. Please try again later.")));
                     emitter.complete();
                 } catch (Exception ex) {
                     emitter.completeWithError(ex);

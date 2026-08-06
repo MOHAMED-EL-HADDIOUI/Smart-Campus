@@ -27,6 +27,23 @@ variable "cluster_version" {
   default     = "1.28"
 }
 
+variable "cluster_endpoint_public_access_cidrs" {
+  description = "CIDR blocks allowed to reach the EKS public endpoint (dev only)"
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
+
+  validation {
+    condition     = alltrue([for c in var.cluster_endpoint_public_access_cidrs : can(cidrhost(c, 0))])
+    error_message = "cluster_endpoint_public_access_cidrs must contain valid CIDR blocks."
+  }
+}
+
+variable "redis_auth_token" {
+  description = "AUTH token required to access ElastiCache Redis (used with transit encryption)"
+  type        = string
+  sensitive   = true
+}
+
 variable "vpc_cidr" {
   description = "CIDR block for VPC"
   type        = string

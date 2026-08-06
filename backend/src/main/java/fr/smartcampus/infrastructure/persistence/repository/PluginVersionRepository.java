@@ -18,7 +18,7 @@ public interface PluginVersionRepository extends JpaRepository<PluginVersion, Lo
 
     Page<PluginVersion> findByPluginId(Long pluginId, Pageable pageable);
 
-    Optional<PluginVersion> findByPluginIdAndVersion(Long pluginId, String version);
+    Optional<PluginVersion> findByPluginIdAndVersionNumber(Long pluginId, String version);
 
-    boolean existsByPluginIdAndVersion(Long pluginId, String version);
+    boolean existsByPluginIdAndVersionNumber(Long pluginId, String version);
 }

@@ -47,7 +47,7 @@ coverage/
 docker-compose.override.yml
 
 # Kubernetes secrets (never commit real secrets)
-k8s/secret.yaml
+k8s/base/secret.yaml
 
 # Uploads
 uploads/
@@ -64,6 +64,11 @@ nginx/ssl/*.crt
 __pycache__/
 *.pyc
 .venv/
+
+# Terraform
+terraform/.terraform/
+*.tfstate
+*.tfstate.*
 
 # TypeScript
 *.js.map

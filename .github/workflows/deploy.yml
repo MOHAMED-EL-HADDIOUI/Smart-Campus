@@ -135,4 +135,4 @@ jobs:
             kubectl rollout undo deployment/smartcampus-frontend -n smartcampus-staging
           fi
         env:
-          KUBECONFIG: ${{ secrets.STAGING_KUBECONFIG }}
+          KUBECONFIG: ${{ github.event.inputs.environment == 'production' && secrets.PRODUCTION_KUBECONFIG || secrets.STAGING_KUBECONFIG }}

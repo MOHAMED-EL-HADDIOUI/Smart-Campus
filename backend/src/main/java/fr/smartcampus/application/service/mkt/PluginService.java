@@ -1,7 +1,7 @@
 package fr.smartcampus.application.service.mkt;
 
 import fr.smartcampus.domain.entity.mkt.Plugin;
-import fr.smartcampus.infrastructure.persistence.repository.mkt.PluginRepository;
+import fr.smartcampus.infrastructure.persistence.repository.mkt.MktPluginRepository;
 import fr.smartcampus.shared.exception.BadRequestException;
 import fr.smartcampus.shared.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -14,13 +14,13 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Map;
 
-@Service
+@Service("mktPluginService")
 @RequiredArgsConstructor
 @Slf4j
 @Transactional
 public class PluginService {
 
-    private final PluginRepository pluginRepository;
+    private final MktPluginRepository pluginRepository;
 
     public Plugin createPlugin(String name, String description, String category,
                                 String version, Long developerId) {

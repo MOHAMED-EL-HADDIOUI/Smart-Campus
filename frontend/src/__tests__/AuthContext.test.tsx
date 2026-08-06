@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { renderHook, waitFor, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { SnackbarProvider } from 'notistack';
-import { useAuth } from '../contexts/AuthContext';
+import { AuthProvider, useAuth } from '../contexts/AuthContext';
 import type { User } from '../types';
 import apiClient from '../api/client';
+import { tokenStore } from '../api/tokenStore';
 
 // Mock the api module
 vi.mock('../api/client', () => ({
@@ -20,6 +21,8 @@ vi.mock('../api/endpoints', () => ({
     login: vi.fn(),
     register: vi.fn(),
     logout: vi.fn(),
+    refreshToken: vi.fn(),
+    changePassword: vi.fn(),
   },
 }));
 
@@ -27,7 +30,9 @@ function createWrapper() {
   return function Wrapper({ children }: { children: React.ReactNode }) {
     return (
       <MemoryRouter initialEntries={['/']}>
-        <SnackbarProvider>{children}</SnackbarProvider>
+        <SnackbarProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </SnackbarProvider>
       </MemoryRouter>
     );
   };
@@ -35,7 +40,7 @@ function createWrapper() {
 
 describe('AuthContext', () => {
   beforeEach(() => {
-    localStorage.clear();
+    tokenStore.clear();
     vi.clearAllMocks();
   });
 
@@ -56,19 +61,16 @@ describe('AuthContext', () => {
     const wrapper = createWrapper();
     const { result } = renderHook(() => useAuth(), { wrapper });
 
-    // Initially loading
-    expect(result.current.isLoading).toBe(true);
-    expect(result.current.user).toBeNull();
-    expect(result.current.isAuthenticated).toBe(false);
-
-    // Wait for init to complete
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
     });
+
+    expect(result.current.user).toBeNull();
+    expect(result.current.isAuthenticated).toBe(false);
   });
 
-  it('loads user from token on init if token exists', async () => {
-    localStorage.setItem('accessToken', 'test-token');
+  it('loads user from in-memory token on init if token exists', async () => {
+    tokenStore.setAccessToken('test-token');
     const mockUser = {
       id: 1,
       username: 'admin',
@@ -92,8 +94,8 @@ describe('AuthContext', () => {
     expect(result.current.isAuthenticated).toBe(true);
   });
 
-  it('clears token and user if /auth/me fails on init', async () => {
-    localStorage.setItem('accessToken', 'invalid-token');
+  it('clears in-memory token and user if /auth/me fails on init', async () => {
+    tokenStore.setAccessToken('invalid-token');
     (apiClient.get as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('Unauthorized'));
 
     const wrapper = createWrapper();
@@ -105,7 +107,7 @@ describe('AuthContext', () => {
 
     expect(result.current.user).toBeNull();
     expect(result.current.isAuthenticated).toBe(false);
-    expect(localStorage.getItem('accessToken')).toBeNull();
+    expect(tokenStore.getAccessToken()).toBeNull();
   });
 
   it('updateUser changes the user state', async () => {
@@ -126,7 +128,9 @@ describe('AuthContext', () => {
       updatedAt: '2024-01-02',
     };
 
-    result.current.updateUser(updatedUser);
+    act(() => {
+      result.current.updateUser(updatedUser);
+    });
 
     expect(result.current.user).toEqual(updatedUser);
     expect(result.current.isAuthenticated).toBe(true);

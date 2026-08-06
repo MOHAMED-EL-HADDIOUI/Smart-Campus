@@ -2,21 +2,19 @@ package fr.smartcampus.domain.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.BatchSize;
-import org.hibernate.annotations.SQLDelete;
-import org.hibernate.annotations.Where;
 
 import java.util.ArrayList;
 import java.util.List;
 
 @Entity
 @Table(name = "filiere")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@SQLDelete(sql = "UPDATE filiere SET deleted = true WHERE id = ?")
-@Where(clause = "deleted = false")
-@Builder
+@SuperBuilder
 public class Filiere extends BaseEntity {
 
     @Id
@@ -34,4 +32,9 @@ public class Filiere extends BaseEntity {
     @BatchSize(size = 20)
     @Builder.Default
     private List<Accreditation> accreditations = new ArrayList<>();
+
+    // Explicit setter for Departement
+    public void setDepartement(Departement departement) {
+        this.departement = departement;
+    }
 }

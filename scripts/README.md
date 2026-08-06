@@ -103,7 +103,7 @@ docker-compose -f docker-compose.prod.yml up -d
 For cluster deployment:
 
 ```bash
-kubectl apply -f k8s/
+kubectl apply -k k8s/base/
 ```
 
 ### Helm

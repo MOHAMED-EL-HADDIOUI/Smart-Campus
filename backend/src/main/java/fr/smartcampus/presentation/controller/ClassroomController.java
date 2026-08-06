@@ -194,8 +194,8 @@ public class ClassroomController extends BaseApiController {
                 .hasProjector(c.getHasProjector())
                 .hasWhiteboard(c.getHasWhiteboard())
                 .type(c.getType().name())
-                .createdAt(c.getCreatedAt())
-                .updatedAt(c.getUpdatedAt())
+                .createdAt(c.getCreatedAt() != null ? java.time.LocalDateTime.ofInstant(c.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(c.getUpdatedAt() != null ? java.time.LocalDateTime.ofInstant(c.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 }

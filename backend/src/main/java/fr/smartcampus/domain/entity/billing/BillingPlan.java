@@ -3,9 +3,10 @@ package fr.smartcampus.domain.entity.billing;
 import fr.smartcampus.domain.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.Where;
-import org.hibernate.type.JdbcTypeCode;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
@@ -16,7 +17,7 @@ import java.util.Map;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
+@SuperBuilder
 @SQLDelete(sql = "UPDATE billing_plans SET deleted = true WHERE id = ?")
 @Where(clause = "deleted = false")
 public class BillingPlan extends BaseEntity {
@@ -60,6 +61,9 @@ public class BillingPlan extends BaseEntity {
 
     @Column(name = "stripe_product_id", length = 100)
     private String stripeProductId;
+
+    @Column(name = "price_amount", precision = 10, scale = 2)
+    private BigDecimal priceAmount;
 
     @Column(name = "sort_order")
     @Builder.Default

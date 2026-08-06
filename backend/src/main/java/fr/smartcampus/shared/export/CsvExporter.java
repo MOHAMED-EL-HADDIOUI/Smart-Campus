@@ -21,7 +21,7 @@ public class CsvExporter {
         CSVWriter writer = new CSVWriter(
                 new OutputStreamWriter(baos, StandardCharsets.UTF_8),
                 CSVWriter.DEFAULT_SEPARATOR,
-                CSVWriter.NO_QUOTE_CHARACTER,
+                CSVWriter.DEFAULT_QUOTE_CHARACTER,
                 CSVWriter.DEFAULT_ESCAPE_CHARACTER,
                 CSVWriter.DEFAULT_LINE_END
         );
@@ -47,7 +47,7 @@ public class CsvExporter {
                 String[] values = new String[headers.length];
                 for (int i = 0; i < headers.length; i++) {
                     Object val = map.get(headers[i]);
-                    values[i] = val != null ? val.toString() : "";
+                    values[i] = FormulaInjection.sanitize(val != null ? val.toString() : "");
                 }
                 rows.put(String.valueOf(rows.size()), values);
             } else {
@@ -66,7 +66,7 @@ public class CsvExporter {
                     if (matched != null) {
                         try {
                             Object val = fieldMap.get(matched).get(item);
-                            values[i] = val != null ? val.toString() : "";
+                            values[i] = FormulaInjection.sanitize(val != null ? val.toString() : "");
                         } catch (IllegalAccessException e) {
                             values[i] = "";
                         }

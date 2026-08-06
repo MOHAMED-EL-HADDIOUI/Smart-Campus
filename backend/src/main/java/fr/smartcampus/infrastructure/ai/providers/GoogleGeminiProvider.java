@@ -1,5 +1,6 @@
 package fr.smartcampus.infrastructure.ai.providers;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -28,7 +29,7 @@ public class GoogleGeminiProvider implements LLMProvider {
     private String defaultModel;
 
     private final HttpClient httpClient = HttpClient.newHttpClient();
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private static final ObjectMapper objectMapper = new ObjectMapper();
     private boolean available = false;
 
     @PostConstruct
@@ -173,34 +174,35 @@ public class GoogleGeminiProvider implements LLMProvider {
     }
 
     private ChatResponse parseChatResponse(String body) {
-        int idx = body.indexOf("\"text\":\"");
-        String content = "";
-        if (idx != -1) {
-            int start = idx + 8;
-            int end = body.indexOf("\"", start);
-            content = body.substring(start, end).replace("\\n", "\n");
+        try {
+            JsonNode root = objectMapper.readTree(body);
+            String content = root.path("candidates").path(0).path("content").path("parts").path(0).path("text").asText("");
+            return new ChatResponse(content, 0, 0, defaultModel);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to parse Gemini chat response", e);
         }
-        return new ChatResponse(content, 0, 0, defaultModel);
     }
 
     private float[] parseEmbedding(String body) {
-        int start = body.indexOf("[");
-        int end = body.indexOf("]") + 1;
-        String values = body.substring(start, end).replaceAll("[\\s\\[\\]]", "");
-        String[] parts = values.split(",");
-        float[] result = new float[parts.length];
-        for (int i = 0; i < parts.length; i++) {
-            result[i] = Float.parseFloat(parts[i].trim());
+        try {
+            JsonNode root = objectMapper.readTree(body);
+            JsonNode embeddingValues = root.path("embedding").path("values");
+            float[] result = new float[embeddingValues.size()];
+            for (int i = 0; i < embeddingValues.size(); i++) {
+                result[i] = embeddingValues.get(i).floatValue();
+            }
+            return result;
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to parse Gemini embedding response", e);
         }
-        return result;
     }
 
     private String extractTextFromParts(String data) {
-        int idx = data.indexOf("\"text\":\"");
-        if (idx == -1) return null;
-        int start = idx + 8;
-        int end = data.indexOf("\"", start);
-        if (end <= start) return "";
-        return data.substring(start, end).replace("\\n", "\n");
+        try {
+            JsonNode root = objectMapper.readTree(data);
+            return root.path("candidates").path(0).path("content").path("parts").path(0).path("text").asText(null);
+        } catch (Exception e) {
+            return null;
+        }
     }
 }

@@ -3,9 +3,11 @@ package fr.smartcampus.shared.mapper;
 import fr.smartcampus.domain.entity.Coordination;
 import fr.smartcampus.shared.dto.request.CoordinationRequest;
 import fr.smartcampus.shared.dto.response.CoordinationResponse;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.MappingTarget;
+import org.mapstruct.*;
+
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 @Mapper(componentModel = "spring")
 public interface CoordinationMapper {
@@ -27,4 +29,11 @@ public interface CoordinationMapper {
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     void updateEntityFromRequest(CoordinationRequest request, @MappingTarget Coordination coordination);
+
+    default LocalDateTime instantToLocalDateTime(Instant instant) {
+        if (instant == null) {
+            return null;
+        }
+        return LocalDateTime.ofInstant(instant, ZoneId.systemDefault());
+    }
 }

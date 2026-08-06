@@ -87,7 +87,7 @@ class DocumentServiceTest {
                 .id(1L)
                 .organizationId(1L)
                 .name("Old Name")
-                .version(1)
+                .version(1L)
                 .build();
 
         when(documentRepository.findByOrganizationIdAndId(1L, 1L)).thenReturn(Optional.of(doc));
@@ -96,6 +96,6 @@ class DocumentServiceTest {
         RagDocument result = documentService.updateDocument(1L, 1L, "New Name", null);
 
         assertThat(result.getName()).isEqualTo("New Name");
-        assertThat(result.getVersion()).isEqualTo(2);
+        assertThat(result.getDocVersion()).isEqualTo(2);
     }
 }

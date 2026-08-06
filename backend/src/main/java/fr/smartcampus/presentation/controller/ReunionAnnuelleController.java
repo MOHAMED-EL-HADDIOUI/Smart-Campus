@@ -1,7 +1,6 @@
 package fr.smartcampus.presentation.controller;
 
 import fr.smartcampus.application.service.ReunionAnnuelleService;
-import fr.smartcampus.domain.entity.AnneeUniversitaire;
 import fr.smartcampus.domain.entity.ReunionAnnuelle;
 import fr.smartcampus.shared.dto.PaginatedResponse;
 import fr.smartcampus.shared.dto.request.ReunionAnnuelleRequest;
@@ -18,17 +17,21 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+
 @RestController
 @RequestMapping("/v1/reunions")
 @RequiredArgsConstructor
-@Tag(name = "ReunionsAnnuelles", description = "Reunion annuelle management")
+@Tag(name = "Reunions Annuelles", description = "Annual meeting management")
 public class ReunionAnnuelleController extends BaseApiController {
 
     private final ReunionAnnuelleService reunionAnnuelleService;
 
     @GetMapping
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "List all reunions annuelles")
+    @Operation(summary = "List all reunions")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Reunions retrieved successfully")
     })
@@ -47,7 +50,7 @@ public class ReunionAnnuelleController extends BaseApiController {
 
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Get a reunion annuelle by ID")
+    @Operation(summary = "Get a reunion by ID")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Reunion found"),
             @ApiResponse(responseCode = "404", description = "Reunion not found")
@@ -58,43 +61,45 @@ public class ReunionAnnuelleController extends BaseApiController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT')")
-    @Operation(summary = "Create a new reunion annuelle")
+    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT', 'COORDINATOR')")
+    @Operation(summary = "Create a new reunion")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Reunion created successfully"),
             @ApiResponse(responseCode = "400", description = "Invalid input")
     })
     public ResponseEntity<ReunionAnnuelleResponse> create(@Valid @RequestBody ReunionAnnuelleRequest request) {
-        AnneeUniversitaire annee = new AnneeUniversitaire();
-        annee.setId(request.getAnneeUniversitaireId());
         ReunionAnnuelle reunion = ReunionAnnuelle.builder()
-                .dateReunion(request.getDateReunion()).lieu(request.getLieu())
-                .anneeUniversitaire(annee).build();
-        ReunionAnnuelle created = reunionAnnuelleService.create(reunion, request.getEnseignantIds());
+                .dateReunion(request.getDateReunion())
+                .lieu(request.getLieu())
+                .build();
+        ReunionAnnuelle created = reunionAnnuelleService.create(reunion, request.getEnseignantIds() != null ? request.getEnseignantIds() : List.of());
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT')")
-    @Operation(summary = "Update a reunion annuelle")
+    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT', 'COORDINATOR')")
+    @Operation(summary = "Update a reunion")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Reunion updated successfully"),
             @ApiResponse(responseCode = "404", description = "Reunion not found")
     })
-    public ResponseEntity<ReunionAnnuelleResponse> update(@PathVariable Long id,
-                                                           @Valid @RequestBody ReunionAnnuelleRequest request) {
-        AnneeUniversitaire annee = new AnneeUniversitaire();
-        annee.setId(request.getAnneeUniversitaireId());
+    @SuppressWarnings("unchecked")
+    public ResponseEntity<ReunionAnnuelleResponse> update(
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> request) {
         ReunionAnnuelle updated = ReunionAnnuelle.builder()
-                .dateReunion(request.getDateReunion()).lieu(request.getLieu())
-                .anneeUniversitaire(annee).build();
-        ReunionAnnuelle result = reunionAnnuelleService.update(id, updated, request.getEnseignantIds());
+                .dateReunion(request.get("dateReunion") != null ? java.time.LocalDate.parse(request.get("dateReunion").toString()) : null)
+                .lieu((String) request.get("lieu"))
+                .build();
+        List<Long> enseignantIds = request.containsKey("enseignantIds")
+                ? (List<Long>) request.get("enseignantIds") : java.util.Collections.emptyList();
+        ReunionAnnuelle result = reunionAnnuelleService.update(id, updated, enseignantIds);
         return ResponseEntity.ok(toResponse(result));
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Delete a reunion annuelle")
+    @Operation(summary = "Delete a reunion")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Reunion deleted successfully"),
             @ApiResponse(responseCode = "404", description = "Reunion not found")
@@ -104,41 +109,19 @@ public class ReunionAnnuelleController extends BaseApiController {
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/{id}/participants/{enseignantId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT')")
-    @Operation(summary = "Add a participant to a reunion")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Participant added successfully"),
-            @ApiResponse(responseCode = "404", description = "Reunion or enseignant not found")
-    })
-    public ResponseEntity<ReunionAnnuelleResponse> addParticipant(@PathVariable Long id,
-                                                                   @PathVariable Long enseignantId) {
-        ReunionAnnuelle reunion = reunionAnnuelleService.addParticipant(id, enseignantId);
-        return ResponseEntity.ok(toResponse(reunion));
-    }
-
-    @DeleteMapping("/{id}/participants/{enseignantId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT')")
-    @Operation(summary = "Remove a participant from a reunion")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "204", description = "Participant removed successfully"),
-            @ApiResponse(responseCode = "404", description = "Reunion or enseignant not found")
-    })
-    public ResponseEntity<Void> removeParticipant(@PathVariable Long id,
-                                                   @PathVariable Long enseignantId) {
-        reunionAnnuelleService.removeParticipant(id, enseignantId);
-        return ResponseEntity.noContent().build();
-    }
-
     private ReunionAnnuelleResponse toResponse(ReunionAnnuelle r) {
         return ReunionAnnuelleResponse.builder()
-                .id(r.getId()).dateReunion(r.getDateReunion()).lieu(r.getLieu())
+                .id(r.getId())
+                .dateReunion(r.getDateReunion())
+                .lieu(r.getLieu())
                 .anneeUniversitaireId(r.getAnneeUniversitaire() != null ? r.getAnneeUniversitaire().getId() : null)
                 .enseignantIds(r.getEnseignants() != null
                         ? r.getEnseignants().stream().map(e -> e.getId()).toList()
                         : java.util.List.of())
-                .createdAt(r.getCreatedAt()).updatedAt(r.getUpdatedAt())
+                .createdAt(r.getCreatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(r.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(r.getUpdatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(r.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 }
-

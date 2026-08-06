@@ -2,8 +2,6 @@ package fr.smartcampus.presentation.controller;
 
 import fr.smartcampus.application.service.CoordinationService;
 import fr.smartcampus.domain.entity.Coordination;
-import fr.smartcampus.domain.entity.Enseignant;
-import fr.smartcampus.domain.entity.Module;
 import fr.smartcampus.shared.dto.PaginatedResponse;
 import fr.smartcampus.shared.dto.request.CoordinationRequest;
 import fr.smartcampus.shared.dto.response.CoordinationResponse;
@@ -58,83 +56,36 @@ public class CoordinationController extends BaseApiController {
         return ResponseEntity.ok(toResponse(coordination));
     }
 
-    @GetMapping("/by-module/{moduleId}")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "List coordinations by module")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Coordinations retrieved successfully"),
-            @ApiResponse(responseCode = "404", description = "Module not found")
-    })
-    public ResponseEntity<PaginatedResponse<CoordinationResponse>> getByModule(
-            @PathVariable Long moduleId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size,
-            @RequestParam(defaultValue = "id") String sortBy,
-            @RequestParam(defaultValue = "asc") String sortDir) {
-        Pageable pageable = createPageable(page, size, sortBy, sortDir);
-        PaginatedResponse<Coordination> result = coordinationService.getByModule(moduleId, pageable);
-        PaginatedResponse<CoordinationResponse> response = new PaginatedResponse<>(
-                result.getContent().stream().map(this::toResponse).toList(),
-                result.getPage(), result.getSize(), result.getTotalElements(), result.getTotalPages());
-        return ResponseEntity.ok(response);
-    }
-
-    @GetMapping("/by-enseignant/{enseignantId}")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "List coordinations by enseignant")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Coordinations retrieved successfully"),
-            @ApiResponse(responseCode = "404", description = "Enseignant not found")
-    })
-    public ResponseEntity<PaginatedResponse<CoordinationResponse>> getByEnseignant(
-            @PathVariable Long enseignantId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size,
-            @RequestParam(defaultValue = "id") String sortBy,
-            @RequestParam(defaultValue = "asc") String sortDir) {
-        Pageable pageable = createPageable(page, size, sortBy, sortDir);
-        PaginatedResponse<Coordination> result = coordinationService.getByEnseignant(enseignantId, pageable);
-        PaginatedResponse<CoordinationResponse> response = new PaginatedResponse<>(
-                result.getContent().stream().map(this::toResponse).toList(),
-                result.getPage(), result.getSize(), result.getTotalElements(), result.getTotalPages());
-        return ResponseEntity.ok(response);
-    }
-
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT', 'COORDINATOR')")
     @Operation(summary = "Create a new coordination")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Coordination created successfully"),
             @ApiResponse(responseCode = "400", description = "Invalid input")
     })
     public ResponseEntity<CoordinationResponse> create(@Valid @RequestBody CoordinationRequest request) {
-        Module module = new Module();
-        module.setId(request.getModuleId());
-        Enseignant enseignant = new Enseignant();
-        enseignant.setId(request.getEnseignantId());
         Coordination coordination = Coordination.builder()
-                .dateDebut(request.getDateDebut()).dateFin(request.getDateFin())
-                .module(module).enseignant(enseignant).build();
+                .dateDebut(request.getDateDebut())
+                .dateFin(request.getDateFin())
+                .build();
         Coordination created = coordinationService.create(coordination);
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT', 'COORDINATOR')")
     @Operation(summary = "Update a coordination")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Coordination updated successfully"),
             @ApiResponse(responseCode = "404", description = "Coordination not found")
     })
-    public ResponseEntity<CoordinationResponse> update(@PathVariable Long id,
-                                                         @Valid @RequestBody CoordinationRequest request) {
-        Module module = new Module();
-        module.setId(request.getModuleId());
-        Enseignant enseignant = new Enseignant();
-        enseignant.setId(request.getEnseignantId());
+    public ResponseEntity<CoordinationResponse> update(
+            @PathVariable Long id,
+            @RequestBody java.util.Map<String, Object> request) {
         Coordination updated = Coordination.builder()
-                .dateDebut(request.getDateDebut()).dateFin(request.getDateFin())
-                .module(module).enseignant(enseignant).build();
+                .dateDebut((java.time.LocalDate) request.get("dateDebut"))
+                .dateFin((java.time.LocalDate) request.get("dateFin"))
+                .build();
         Coordination result = coordinationService.update(id, updated);
         return ResponseEntity.ok(toResponse(result));
     }
@@ -154,14 +105,17 @@ public class CoordinationController extends BaseApiController {
     private CoordinationResponse toResponse(Coordination c) {
         return CoordinationResponse.builder()
                 .id(c.getId())
-                .dateDebut(c.getDateDebut()).dateFin(c.getDateFin())
+                .dateDebut(c.getDateDebut())
+                .dateFin(c.getDateFin())
                 .moduleId(c.getModule() != null ? c.getModule().getId() : null)
                 .moduleTitre(c.getModule() != null ? c.getModule().getTitre() : null)
                 .enseignantId(c.getEnseignant() != null ? c.getEnseignant().getId() : null)
                 .enseignantNom(c.getEnseignant() != null ? c.getEnseignant().getNom() : null)
                 .enseignantPrenom(c.getEnseignant() != null ? c.getEnseignant().getPrenom() : null)
-                .createdAt(c.getCreatedAt()).updatedAt(c.getUpdatedAt())
+                .createdAt(c.getCreatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(c.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(c.getUpdatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(c.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 }
-

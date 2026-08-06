@@ -66,7 +66,7 @@ class DashboardServiceTest {
         when(enseignantRepository.count()).thenReturn(15L);
         when(diplomeRepository.count()).thenReturn(3L);
         when(anneeUniversitaireRepository.count()).thenReturn(4L);
-        when(departementRepository.findAllWithAffectationDepts()).thenReturn(List.of());
+        when(departementRepository.findAllBy()).thenReturn(List.of());
 
         DashboardStatsResponse result = dashboardService.getStats();
 
@@ -97,7 +97,7 @@ class DashboardServiceTest {
         when(enseignantRepository.count()).thenReturn(8L);
         when(diplomeRepository.count()).thenReturn(1L);
         when(anneeUniversitaireRepository.count()).thenReturn(2L);
-        when(departementRepository.findAllWithAffectationDepts()).thenReturn(List.of(dept1, dept2));
+        when(departementRepository.findAllBy()).thenReturn(List.of(dept1, dept2));
         when(filiereRepository.countByDepartementId(1L)).thenReturn(2L);
         when(filiereRepository.countByDepartementId(2L)).thenReturn(2L);
 
@@ -120,7 +120,7 @@ class DashboardServiceTest {
         when(enseignantRepository.count()).thenReturn(0L);
         when(diplomeRepository.count()).thenReturn(0L);
         when(anneeUniversitaireRepository.count()).thenReturn(0L);
-        when(departementRepository.findAllWithAffectationDepts()).thenReturn(List.of());
+        when(departementRepository.findAllBy()).thenReturn(List.of());
         when(activitePedagogiqueRepository.countByCreatedAtBetween(any(), any())).thenReturn(0L);
         when(reunionAnnuelleRepository.countByDateReunionBetween(any(), any())).thenReturn(0L);
 
@@ -141,7 +141,7 @@ class DashboardServiceTest {
         when(enseignantRepository.count()).thenReturn(0L);
         when(diplomeRepository.count()).thenReturn(0L);
         when(anneeUniversitaireRepository.count()).thenReturn(0L);
-        when(departementRepository.findAllWithAffectationDepts()).thenReturn(List.of());
+        when(departementRepository.findAllBy()).thenReturn(List.of());
 
         DashboardStatsResponse result = dashboardService.getStats();
 

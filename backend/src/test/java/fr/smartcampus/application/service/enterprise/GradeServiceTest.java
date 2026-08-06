@@ -180,7 +180,7 @@ class GradeServiceTest {
 
         assertThatThrownBy(() -> gradeService.validateGrade(1L, 5L))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("déjà validée");
+                .hasMessageContaining("already validated");
     }
 
     @Test
@@ -219,7 +219,7 @@ class GradeServiceTest {
 
         assertThatThrownBy(() -> gradeService.appealGrade(1L, "Some comment"))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("recours");
+                .hasMessageContaining("can be appealed");
     }
 
     @Test

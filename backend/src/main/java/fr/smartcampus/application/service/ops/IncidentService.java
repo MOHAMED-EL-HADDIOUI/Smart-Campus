@@ -1,7 +1,7 @@
 package fr.smartcampus.application.service.ops;
 
 import fr.smartcampus.domain.entity.ops.Incident;
-import fr.smartcampus.infrastructure.persistence.repository.ops.IncidentRepository;
+import fr.smartcampus.infrastructure.persistence.repository.ops.OpsIncidentRepository;
 import fr.smartcampus.shared.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,13 +16,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
-@Service
+@Service("opsIncidentService")
 @RequiredArgsConstructor
 @Slf4j
 @Transactional
 public class IncidentService {
 
-    private final IncidentRepository incidentRepository;
+    private final OpsIncidentRepository incidentRepository;
     private static final AtomicLong incidentCounter = new AtomicLong(1000);
 
     public Incident createIncident(String title, String description, String severity,

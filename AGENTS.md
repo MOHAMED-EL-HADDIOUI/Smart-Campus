@@ -4,9 +4,9 @@ High-signal guidance for OpenCode sessions working in this repo. Read `CLAUDE.md
 
 ## Toolchain (verified from config)
 
-- **Backend**: Java 21, Spring Boot 3.3.3, Maven (`./mvnw`). PostgreSQL 16, Flyway migrations (67 files in `backend/src/main/resources/db/migration/`), Caffeine cache, JJWT 0.12.6, MapStruct 1.6.3, Lombok.
+- **Backend**: Java 21 (runtime/Docker/CI) but pom.xml compiles to Java 17 (`<release>17</release>`). Spring Boot 3.3.3, Maven (`./mvnw` — on Windows PowerShell use `.\mvnw.cmd`). PostgreSQL 16, Flyway migrations (75 files in `backend/src/main/resources/db/migration/`), Caffeine cache, JJWT 0.12.6, MapStruct 1.6.3, Lombok.
 - **Frontend**: React 18, TypeScript, Vite, MUI v5, React Router 6. Node 20+.
-- **Docker**: `docker compose up -d` starts postgres + pgadmin + backend + frontend + nginx. Frontend has **no host port** — nginx (`:80`/`:443`) is the only entry point; reach the app at http://localhost, the API at http://localhost:8080/api.
+- **Docker**: `docker compose up -d` starts postgres + pgadmin + backend + frontend + nginx. Frontend has **no host port** — nginx (`:80`/`:443`) is the only entry point; reach the app at http://localhost, the API at http://localhost:8080/api. Backend and pgAdmin bind to `127.0.0.1` only (not LAN-reachable).
 
 ### Commands
 
@@ -35,12 +35,21 @@ npm run test:e2e         # playwright
 ### What's missing / non-obvious
 
 - **No `lint` or `typecheck` script on the frontend.** `npm run build` runs `tsc` — use it (or `npx tsc --noEmit`) to typecheck. No ESLint config exists; do not assume `npm run lint` works.
-- **No frontend lint/build/typecheck step in CI** (`ci.yml` only runs `npm run test`). If you add frontend code, run `npm run build` locally before pushing — CI will not catch type errors.
 - **Backend tests run on two different engines depending on where you are:**
   - Local `@SpringBootTest` uses **H2 in-memory** via `backend/src/test/resources/application-test.properties`, with **Flyway disabled** (`spring.flyway.enabled=false`) and `ddl-auto=create-drop`. Schema comes from JPA annotations, not migrations — a migration can be wrong and tests will still pass.
-  - CI runs `./mvnw test -B` against a **real PostgreSQL 16** service (`smartcampus_test` DB). PostgreSQL-only column types/constraints are caught in CI, not locally. Run `docker compose up -d postgres` or use the prod compose if you need local Postgres parity.
-- **CI does NOT run `./mvnw verify`** — the JaCoCo coverage gate is only enforced if you run `./mvnw verify` locally. Pushing without it can fail a later `verify` even though CI was green.
-- **OWASP dependency scan runs only on pull requests**, not on push.
+  - CI runs `./mvnw verify -B` against a **real PostgreSQL 16** service (`smartcampus_test` DB). PostgreSQL-only column types/constraints are caught in CI, not locally. Run `docker compose up -d postgres` if you need local Postgres parity.
+- **CI enforces the JaCoCo coverage gate on every push/PR** (`ci.yml` runs `./mvnw verify -B`), so a migration or test gap that passes locally on H2 can still fail CI. Release (`release.yml`) also runs `verify`.
+- **Frontend CI runs `npm run build` (tsc) + `npm run test`** — type errors and test failures are caught in CI.
+- **Security scans (security.yml + ci.yml)**: Semgrep SAST (Java + TS + OWASP auto) on every push/PR; OWASP dependency-check on PRs (ci.yml) and push to main/develop + weekly (security.yml); Trivy container scan, CodeQL, and SBOM generation in security.yml.
+
+## Repo map (top-level)
+
+Core development happens in `backend/` (Spring Boot, `fr.smartcampus` packages) and `frontend/` (React). Everything else is peripheral:
+
+- `microservices/` — Spring Cloud Gateway/Discovery/Config + shared Kafka config, **separate Maven modules** (Java 21, not built by `backend/pom.xml`; not in docker-compose).
+- `cli/`, `mobile/` (React Native/Expo), `sdk/` (TypeScript/Python/Java/Go/.NET client SDKs), `developer-portal/` (consumer docs + samples), `monitoring/` (Prometheus + Grafana config), `platform/api-versioning/` (versioning policy — the API is versioned `/api/v1`).
+- `helm/`, `k8s/` (with `overlays/staging|production`), `terraform/`, `docker-compose.prod.yml` — deploy targets, not needed for day-to-day dev.
+- Release flow: tag `v*` → `release.yml` (verify, build, push ghcr images, GitHub Release) → `deploy.yml` auto-deploys staging, production is manual `workflow_dispatch`.
 
 ## Architecture essentials (not obvious from filenames)
 
@@ -53,7 +62,7 @@ shared        → domain
 domain        → (nothing)
 ```
 
-- **Domain entities** (`domain/entity/`) are the source of truth for schema, not Flyway. JPA `ddl-auto` is likely `validate`/`update` in dev.
+- **Domain entities** (`domain/entity/`) are the source of truth for schema, not Flyway. `ddl-auto=validate` in `application.yml`, `update` in the `local` profile.
 - **SINGLE_TABLE inheritance** for `Enseignant` → `EnseignantPermanent` / `EnseignantVacataire`. Don't add a new teacher subtype without a discriminator value.
 - **All entities** extend `BaseEntity` (createdAt, updatedAt, deleted, version). Soft delete via `deleted` flag + `TenantFilter` (row-level multi-tenancy via `tenant_id`); `@Version` for optimistic locking. Never hard-delete an entity that extends `BaseEntity` — set `deleted = true`.
 - **Mappers** are MapStruct interfaces; Lombok + MapStruct annotation processors are wired in `pom.xml` via `lombok-mapstruct-binding`. Generated mapper impls land under `target/generated-sources/annotations` — if a mapper "disappears", run `./mvnw clean compile`.
@@ -62,14 +71,17 @@ domain        → (nothing)
 
 ## Key infrastructure packages
 
+`infrastructure/` has ~18 subpackages; the ones you'll hit most:
+
 | Path (under `backend/.../infrastructure/`) | Purpose |
 |---|---|
 | `security/` | `JwtTokenProvider`, `JwtAuthenticationFilter`, `SecurityConfig`, `UserDetailsServiceImpl` |
-| `persistence/repository/` | Spring Data JPA + `SoftDeleteRepository` base |
+| `tenant/` | Multi-tenancy: `TenantFilter` (row-level `tenant_id`), `TenantContext`, `TenantInterceptor` |
+| `persistence/repository/` | Spring Data JPA + `SoftDeleteRepository` base; ~120 repos, grouped by domain (`ai/`, `billing/`, `cs/`, `ent/`, `mkt/`, `ops/`, `rag/`, plus flat academic ones) |
 | `audit/` | AOP `AuditAspect` for entity change tracking |
-| `cache/` | Caffeine config (30min TTL, 100 entries/cache) |
-| `config/` | `WebSocketConfig`, `CorsConfig`, i18n |
-| `ai/` | AI gateway, search intelligence |
+| `cache/` | Caffeine: default 30min TTL, max 100 entries/cache, per-cache TTL overrides (e.g. `rag-search` 5min) |
+| `ai/` | `AIGateway`, `OpenAiProvider`, `EmbeddingService`, prompt security, streaming |
+| `billing/`, `cloud/`, `compliance/`, `datawarehouse/`, `idempotency/`, `integrations/`, `metrics/`, `streaming/`, `config/`, `health/` | Stripe payments, AWS providers, compliance, analytics, idempotency keys, integrations, Prometheus `CustomMetrics`, `StreamingService`, WebSocket/i18n/async/tracing config, health indicators |
 
 ## Conventions
 
@@ -80,9 +92,9 @@ domain        → (nothing)
 
 ## Runtime / env
 
-- `.env.example` lists required vars: `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, mail config, `UPLOAD_DIR`. Copy to `.env` before `docker compose up`. Local Spring Boot dev needs these set in the environment too (or Spring will use compose-provided defaults).
+- `.env.production.example` lists production vars; `docker-compose.yml` reads from `.env` for dev (DB_USERNAME, DB_PASSWORD, JWT_SECRET, mail config). Copy/create `.env` before `docker compose up`. Local Spring Boot dev needs these set in the environment too (or Spring will use compose-provided defaults).
 - DB backups/restores: `scripts/backup-db.sh`, `scripts/restore-db.sh`. Deploy: `scripts/deploy.sh`.
-- Health check endpoint: `GET /api/actuator/health` (used by compose healthcheck).
+- Health check endpoint: `GET /api/health/liveness` (used by compose healthcheck). Actuator at `GET /api/actuator/health`.
 
 ## Docs (read the relevant one before making non-trivial changes)
 

@@ -7,17 +7,22 @@ import fr.smartcampus.domain.entity.Enseignant;
 import fr.smartcampus.domain.entity.User;
 import fr.smartcampus.infrastructure.security.JwtAuthenticationFilter;
 import fr.smartcampus.infrastructure.security.JwtTokenProvider;
+import fr.smartcampus.infrastructure.security.RateLimitFilter;
+import fr.smartcampus.infrastructure.security.SecurityConfig;
 import fr.smartcampus.presentation.dto.auth.LoginRequest;
 import fr.smartcampus.presentation.dto.auth.RefreshTokenRequest;
 import fr.smartcampus.presentation.dto.auth.RegisterRequest;
 import fr.smartcampus.presentation.dto.auth.TokenResponse;
 import fr.smartcampus.shared.enums.UserRole;
 import fr.smartcampus.shared.dto.response.UserResponse;
+import jakarta.servlet.FilterChain;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
@@ -30,6 +35,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(AuthController.class)
+@Import(SecurityConfig.class)
 @DisplayName("AuthController Tests")
 class AuthControllerTest {
 
@@ -52,10 +58,27 @@ class AuthControllerTest {
     private JwtAuthenticationFilter jwtAuthenticationFilter;
 
     @MockBean
+    private RateLimitFilter rateLimitFilter;
+
+    @MockBean
     private fr.smartcampus.infrastructure.idempotency.IdempotencyService idempotencyService;
 
     @MockBean
     private fr.smartcampus.infrastructure.logging.StructuredLogger structuredLogger;
+
+    @BeforeEach
+    void passThroughFilters() throws Exception {
+        doAnswer(invocation -> {
+            FilterChain chain = invocation.getArgument(2);
+            chain.doFilter(invocation.getArgument(0), invocation.getArgument(1));
+            return null;
+        }).when(jwtAuthenticationFilter).doFilter(any(), any(), any());
+        doAnswer(invocation -> {
+            FilterChain chain = invocation.getArgument(2);
+            chain.doFilter(invocation.getArgument(0), invocation.getArgument(1));
+            return null;
+        }).when(rateLimitFilter).doFilter(any(), any(), any());
+    }
 
     @Test
     @DisplayName("Should return 200 with token response on successful login")
@@ -70,7 +93,7 @@ class AuthControllerTest {
 
         when(authService.login(any(LoginRequest.class))).thenReturn(tokenResponse);
 
-        mockMvc.perform(post("/auth/login")
+        mockMvc.perform(post("/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -84,7 +107,7 @@ class AuthControllerTest {
     void login_shouldReturn400WhenUsernameIsBlank() throws Exception {
         LoginRequest request = new LoginRequest("", "password123");
 
-        mockMvc.perform(post("/auth/login")
+        mockMvc.perform(post("/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
@@ -95,7 +118,7 @@ class AuthControllerTest {
     void login_shouldReturn400WhenPasswordIsBlank() throws Exception {
         LoginRequest request = new LoginRequest("admin", "");
 
-        mockMvc.perform(post("/auth/login")
+        mockMvc.perform(post("/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
@@ -114,7 +137,7 @@ class AuthControllerTest {
 
         when(authService.refresh(any(RefreshTokenRequest.class))).thenReturn(tokenResponse);
 
-        mockMvc.perform(post("/auth/refresh")
+        mockMvc.perform(post("/v1/auth/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -126,8 +149,10 @@ class AuthControllerTest {
     @DisplayName("Should return 400 on refresh with blank token")
     void refresh_shouldReturn400WhenTokenIsBlank() throws Exception {
         RefreshTokenRequest request = new RefreshTokenRequest("");
+        when(authService.refresh(any(RefreshTokenRequest.class)))
+                .thenThrow(new fr.smartcampus.shared.exception.BadRequestException("Invalid refresh token"));
 
-        mockMvc.perform(post("/auth/refresh")
+        mockMvc.perform(post("/v1/auth/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
@@ -138,7 +163,7 @@ class AuthControllerTest {
     void register_shouldReturn201() throws Exception {
         RegisterRequest request = new RegisterRequest("newuser", "password123", "new@univ.fr", "Jean", "Dupont");
 
-        mockMvc.perform(post("/auth/register")
+        mockMvc.perform(post("/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated());
@@ -151,7 +176,7 @@ class AuthControllerTest {
     void register_shouldReturn400WhenEmailIsInvalid() throws Exception {
         RegisterRequest request = new RegisterRequest("newuser", "password123", "invalid-email", "Jean", "Dupont");
 
-        mockMvc.perform(post("/auth/register")
+        mockMvc.perform(post("/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
@@ -162,7 +187,7 @@ class AuthControllerTest {
     void register_shouldReturn400WhenUsernameIsTooShort() throws Exception {
         RegisterRequest request = new RegisterRequest("ab", "password123", "new@univ.fr", "Jean", "Dupont");
 
-        mockMvc.perform(post("/auth/register")
+        mockMvc.perform(post("/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
@@ -173,7 +198,7 @@ class AuthControllerTest {
     void register_shouldReturn400WhenPasswordIsTooShort() throws Exception {
         RegisterRequest request = new RegisterRequest("newuser", "short", "new@univ.fr", "Jean", "Dupont");
 
-        mockMvc.perform(post("/auth/register")
+        mockMvc.perform(post("/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
@@ -181,7 +206,7 @@ class AuthControllerTest {
 
     @Test
     @DisplayName("Should return current user when authenticated")
-    @WithMockUser(roles = {"ADMIN"})
+    @WithMockUser(username = "admin", roles = {"ADMIN"})
     void getCurrentUser_shouldReturnUser() throws Exception {
         Enseignant enseignant = Enseignant.builder()
                 .id(1L)
@@ -210,7 +235,7 @@ class AuthControllerTest {
         when(userService.getCurrentUser("admin")).thenReturn(user);
         when(userService.toResponse(user)).thenReturn(userResponse);
 
-        mockMvc.perform(get("/auth/me"))
+        mockMvc.perform(get("/v1/auth/me"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username", is("admin")))
                 .andExpect(jsonPath("$.email", is("admin@univ.fr")));

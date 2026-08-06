@@ -64,7 +64,7 @@
       "eas": {
         "projectId": "your-project-id"
       },
-      "apiUrl": "https://api.smartcampus.com",
+      "apiUrl": "https://api.smartcampus.example.com",
       "environment": "production"
     },
     "scheme": "smartcampus",

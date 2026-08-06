@@ -226,8 +226,8 @@ public class ExamController extends BaseApiController {
                 .maxMarks(e.getMaxMarks())
                 .passMarks(e.getPassMarks())
                 .type(e.getType().name())
-                .createdAt(e.getCreatedAt())
-                .updatedAt(e.getUpdatedAt())
+                .createdAt(e.getCreatedAt() != null ? java.time.LocalDateTime.ofInstant(e.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(e.getUpdatedAt() != null ? java.time.LocalDateTime.ofInstant(e.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 }

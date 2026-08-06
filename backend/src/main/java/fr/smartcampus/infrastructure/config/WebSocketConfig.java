@@ -2,6 +2,7 @@ package fr.smartcampus.infrastructure.config;
 
 import fr.smartcampus.infrastructure.security.JwtTokenProvider;
 import fr.smartcampus.infrastructure.security.CustomUserDetailsService;
+import fr.smartcampus.infrastructure.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
@@ -53,7 +54,10 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                         var authentication = new UsernamePasswordAuthenticationToken(
                                 userDetails, null, userDetails.getAuthorities());
                         SecurityContextHolder.getContext().setAuthentication(authentication);
-                        attributes.put("user", userDetails);
+                        // SECURITY: register a Principal whose name is the user id so that
+                        // convertAndSendToUser(userId, ...) routes to this session only.
+                        attributes.put("user", (java.security.Principal) () -> String.valueOf(((UserPrincipal) userDetails).getId()));
+                        attributes.put("userPrincipal", userDetails);
                         return true;
                     }
                 } catch (Exception e) {

@@ -1,25 +1,41 @@
-FROM eclipse-temurin:21-jdk AS build
+# Multi-stage build for security and size optimization
+# Stage 1: Build
+FROM eclipse-temurin:21-jdk-alpine AS builder
+
 WORKDIR /app
-COPY pom.xml .
-COPY .mvn .mvn
+
+# The Maven wrapper needs curl to download Maven on first run
+RUN apk add --no-cache curl
+
+# Copy Maven wrapper and pom.xml
 COPY mvnw .
-RUN ./mvnw dependency:go-offline -B
-COPY src ./src
-RUN ./mvnw package -DskipTests -B
+COPY .mvn .mvn
+COPY pom.xml .
 
-FROM eclipse-temurin:21-jre
-WORKDIR /app
+# Download dependencies (cached layer)
+RUN chmod +x ./mvnw && ./mvnw dependency:go-offline -B
 
-# Create non-root user for security
-RUN addgroup --system smartcampus && adduser --system --ingroup smartcampus smartcampus
+# Copy source code
+COPY src src
 
-COPY --from=build /app/target/*.jar app.jar
+# Build application
+RUN chmod +x ./mvnw && ./mvnw clean package -DskipTests -B
 
-# Change ownership to non-root user
-RUN chown smartcampus:smartcampus app.jar
+# Stage 2: Runtime (lightweight Alpine JRE; includes busybox wget for healthchecks)
+FROM eclipse-temurin:21-jre-alpine
 
-# Switch to non-root user
-USER smartcampus
+# Copy only the JAR file
+COPY --from=builder /app/target/*.jar /app/app.jar
 
+# Run as non-root user (nobody, UID 65534, ships with Alpine)
+USER nobody
+
+# Expose port
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+
+# Health check (busybox wget ships with Alpine)
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+  CMD wget -q -O /dev/null http://localhost:8080/api/health/liveness || exit 1
+
+# Start application
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

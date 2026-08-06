@@ -34,7 +34,7 @@ public class OrganizationService {
             throw new BadRequestException("Organization slug already exists");
         }
 
-        organization.setTrialEndsAt(LocalDateTime.now().plusDays(14));
+        organization.setTrialEndsAt(java.time.Instant.now().plusSeconds(14 * 24 * 3600L));
         organization.setSubscriptionStatus("trialing");
         Organization saved = organizationRepository.save(organization);
 

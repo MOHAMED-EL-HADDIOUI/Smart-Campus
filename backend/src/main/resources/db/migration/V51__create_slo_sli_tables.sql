@@ -15,7 +15,7 @@ CREATE TABLE service_level_objectives (
     name VARCHAR(100) NOT NULL,
     description TEXT,
     target DOUBLE PRECISION NOT NULL,
-    window VARCHAR(20) NOT NULL,
+    "window" VARCHAR(20) NOT NULL,
     indicator_type VARCHAR(50) NOT NULL,
     error_budget DOUBLE PRECISION DEFAULT 100.0,
     sli_id BIGINT,

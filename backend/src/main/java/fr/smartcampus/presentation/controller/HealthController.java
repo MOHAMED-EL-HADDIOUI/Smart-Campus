@@ -4,10 +4,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.actuate.health.Health;
-import org.springframework.boot.actuate.health.HealthIndicator;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,28 +20,22 @@ import java.util.Map;
 
 /**
  * Health check endpoints for Kubernetes probes.
- * Provides liveness, readiness, and startup probes.
+ * SECURITY: Does not expose version information to anonymous users.
  */
 @RestController
 @RequestMapping("/api")
 @Tag(name = "Health", description = "Health check endpoints for Kubernetes")
+@Slf4j
 public class HealthController {
 
     @Autowired
     private DataSource dataSource;
 
-    @Value("${spring.application.name:smartcampus-backend}")
-    private String applicationName;
-
-    @Value("${info.app.version:2.0.0}")
-    private String appVersion;
-
     private final Instant startupTime = Instant.now();
 
     /**
      * Liveness probe - indicates if the application is running.
-     * Returns 200 if the application process is alive.
-     * Kubernetes will restart the pod if this fails.
+     * SECURITY: Returns minimal information without sensitive data.
      */
     @GetMapping("/health/liveness")
     @Operation(summary = "Kubernetes liveness probe")
@@ -56,15 +48,12 @@ public class HealthController {
         status.put("status", "UP");
         status.put("timestamp", Instant.now().toString());
         status.put("uptimeSeconds", Instant.now().getEpochSecond() - startupTime.getEpochSecond());
-        status.put("application", applicationName);
-        status.put("version", appVersion);
+        // SECURITY: Do NOT expose application name or version
         return ResponseEntity.ok(status);
     }
 
     /**
      * Readiness probe - indicates if the application is ready to accept traffic.
-     * Returns 200 only if the application can serve requests (database connection works).
-     * Kubernetes will stop sending traffic if this fails.
      */
     @GetMapping("/health/readiness")
     @Operation(summary = "Kubernetes readiness probe")
@@ -75,28 +64,22 @@ public class HealthController {
     public ResponseEntity<Map<String, Object>> readiness() {
         Map<String, Object> status = new HashMap<>();
 
-        // Check database connectivity
         boolean databaseReady = checkDatabase();
         status.put("database", databaseReady ? "UP" : "DOWN");
-
-        // Check if application is initialized
-        boolean appReady = databaseReady;
-        status.put("status", appReady ? "READY" : "NOT_READY");
+        status.put("status", databaseReady ? "READY" : "NOT_READY");
         status.put("timestamp", Instant.now().toString());
-        status.put("application", applicationName);
-        status.put("version", appVersion);
+        // SECURITY: Do NOT expose application name or version
 
-        if (appReady) {
+        if (databaseReady) {
             return ResponseEntity.ok(status);
         } else {
-            log.warn("Readiness probe failed: {}", status);
+            log.warn("Readiness probe failed: database not available");
             return ResponseEntity.status(503).body(status);
         }
     }
 
     /**
      * Startup probe - indicates if the application has started successfully.
-     * Used for slow-starting applications.
      */
     @GetMapping("/health/startup")
     @Operation(summary = "Kubernetes startup probe")
@@ -108,9 +91,7 @@ public class HealthController {
         Map<String, Object> status = new HashMap<>();
         status.put("status", "STARTED");
         status.put("timestamp", Instant.now().toString());
-        status.put("startupTime", startupTime.toString());
-        status.put("application", applicationName);
-        status.put("version", appVersion);
+        // SECURITY: Do NOT expose startup time or version
         return ResponseEntity.ok(status);
     }
 
@@ -118,10 +99,8 @@ public class HealthController {
         try (Connection connection = dataSource.getConnection()) {
             return connection.isValid(3);
         } catch (SQLException e) {
-            log.error("Database health check failed during readiness probe", e);
+            log.error("Database health check failed", e);
             return false;
         }
     }
-
-    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(HealthController.class);
 }

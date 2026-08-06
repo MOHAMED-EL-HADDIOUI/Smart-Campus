@@ -7,6 +7,8 @@ import LoadingSpinner from './components/common/LoadingSpinner';
 // Lazy load page components for code splitting
 const DashboardLayout = lazy(() => import('./components/layout/DashboardLayout'));
 const LoginPage = lazy(() => import('./pages/login/LoginPage'));
+const RegisterPage = lazy(() => import('./pages/register/RegisterPage'));
+const ChangePasswordPage = lazy(() => import('./pages/auth/ChangePasswordPage'));
 const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage'));
 const DepartmentsPage = lazy(() => import('./pages/departments/DepartmentsPage'));
 const ProgramsPage = lazy(() => import('./pages/programs/ProgramsPage'));
@@ -50,6 +52,8 @@ export default function App() {
       <Suspense fallback={<LoadingSpinner fullScreen />}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/change-password" element={<ChangePasswordPage />} />
           <Route
             path="/"
             element={

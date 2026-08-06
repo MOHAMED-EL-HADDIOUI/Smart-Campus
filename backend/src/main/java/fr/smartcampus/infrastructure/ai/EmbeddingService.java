@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Real embedding service using OpenAI API for vector generation.
  */
-@Service
+@Service("aiEmbeddingService")
 @RequiredArgsConstructor
 @Slf4j
 public class EmbeddingService {

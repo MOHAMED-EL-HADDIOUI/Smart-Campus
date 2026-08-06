@@ -15,13 +15,15 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    sourcemap: true,
+    // SECURITY: do not ship source maps in production builds.
+    sourcemap: false,
   },
   test: {
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test-setup.ts'],
     css: true,
+    exclude: ['node_modules/**', 'dist/**', 'e2e/**', 'playwright/**'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],

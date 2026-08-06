@@ -20,6 +20,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -47,30 +48,31 @@ public class PortalController extends BaseApiController {
         BillingSubscription subscription = billingService.getActiveSubscription(organizationId).orElse(null);
         long memberCount = organizationService.getMemberCount(organizationId);
 
-        return ResponseEntity.ok(Map.of(
-                "organization", Map.of(
-                        "id", org.getId(),
-                        "name", org.getName(),
-                        "slug", org.getSlug(),
-                        "logoUrl", org.getLogoUrl() != null ? org.getLogoUrl() : "",
-                        "subscriptionStatus", org.getSubscriptionStatus()
-                ),
-                "subscription", subscription != null ? Map.of(
-                        "planId", subscription.getPlanId(),
-                        "status", subscription.getStatus(),
-                        "billingCycle", subscription.getBillingCycle(),
-                        "currentPeriodEnd", subscription.getCurrentPeriodEnd()
-                ) : null,
-                "stats", Map.of(
-                        "activeUsers", memberCount,
-                        "storageUsed", 0L,
-                        "storageLimit", 100L,
-                        "aiTokensUsed", 0L,
-                        "aiTokensLimit", 100000L,
-                        "apiCalls", 0L,
-                        "apiLimit", 10000L
-                )
+        Map<String, Object> organization = new LinkedHashMap<>();
+        organization.put("id", org.getId());
+        organization.put("name", org.getName());
+        organization.put("slug", org.getSlug());
+        organization.put("logoUrl", org.getLogoUrl() != null ? org.getLogoUrl() : "");
+        organization.put("subscriptionStatus", org.getSubscriptionStatus());
+
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("organization", organization);
+        response.put("subscription", subscription != null ? Map.of(
+                "planId", subscription.getPlanId(),
+                "status", subscription.getStatus(),
+                "billingCycle", subscription.getBillingCycle(),
+                "currentPeriodEnd", subscription.getCurrentPeriodEnd()
+        ) : null);
+        response.put("stats", Map.of(
+                "activeUsers", memberCount,
+                "storageUsed", 0L,
+                "storageLimit", 100L,
+                "aiTokensUsed", 0L,
+                "aiTokensLimit", 100000L,
+                "apiCalls", 0L,
+                "apiLimit", 10000L
         ));
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/organization/{organizationId}")
@@ -159,16 +161,16 @@ public class PortalController extends BaseApiController {
         List<BillingInvoice> invoices = billingService.getInvoices(organizationId);
         Map<String, Long> usage = billingService.getUsage(organizationId);
 
-        return ResponseEntity.ok(Map.of(
-                "subscription", subscription != null ? Map.of(
-                        "planId", subscription.getPlanId(),
-                        "status", subscription.getStatus(),
-                        "billingCycle", subscription.getBillingCycle(),
-                        "currentPeriodEnd", subscription.getCurrentPeriodEnd()
-                ) : null,
-                "invoices", invoices.stream().limit(10).toList(),
-                "usage", usage
-        ));
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("subscription", subscription != null ? Map.of(
+                "planId", subscription.getPlanId(),
+                "status", subscription.getStatus(),
+                "billingCycle", subscription.getBillingCycle(),
+                "currentPeriodEnd", subscription.getCurrentPeriodEnd()
+        ) : null);
+        response.put("invoices", invoices.stream().limit(10).toList());
+        response.put("usage", usage);
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/api-keys/{organizationId}")

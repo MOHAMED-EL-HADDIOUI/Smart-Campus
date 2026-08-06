@@ -2,7 +2,6 @@ package fr.smartcampus.presentation.controller;
 
 import fr.smartcampus.application.service.ActivitePedagogiqueService;
 import fr.smartcampus.domain.entity.ActivitePedagogique;
-import fr.smartcampus.domain.entity.ElementDeModule;
 import fr.smartcampus.shared.dto.PaginatedResponse;
 import fr.smartcampus.shared.dto.request.ActivitePedagogiqueRequest;
 import fr.smartcampus.shared.dto.response.ActivitePedagogiqueResponse;
@@ -21,16 +20,16 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/v1/activites")
 @RequiredArgsConstructor
-@Tag(name = "ActivitesPedagogiques", description = "Activite pedagogique management")
+@Tag(name = "Activites Pedagogiques", description = "Teaching activity management")
 public class ActivitePedagogiqueController extends BaseApiController {
 
     private final ActivitePedagogiqueService activitePedagogiqueService;
 
     @GetMapping
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "List all activites pedagogiques")
+    @Operation(summary = "List all activities")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Activites retrieved successfully")
+            @ApiResponse(responseCode = "200", description = "Activities retrieved successfully")
     })
     public ResponseEntity<PaginatedResponse<ActivitePedagogiqueResponse>> getAll(
             @RequestParam(defaultValue = "0") int page,
@@ -47,78 +46,56 @@ public class ActivitePedagogiqueController extends BaseApiController {
 
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Get an activite pedagogique by ID")
+    @Operation(summary = "Get an activity by ID")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Activite found"),
-            @ApiResponse(responseCode = "404", description = "Activite not found")
+            @ApiResponse(responseCode = "200", description = "Activity found"),
+            @ApiResponse(responseCode = "404", description = "Activity not found")
     })
     public ResponseEntity<ActivitePedagogiqueResponse> getById(@PathVariable Long id) {
         ActivitePedagogique activite = activitePedagogiqueService.getById(id);
         return ResponseEntity.ok(toResponse(activite));
     }
 
-    @GetMapping("/by-element/{elementId}")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "List activites by element de module")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Activites retrieved successfully"),
-            @ApiResponse(responseCode = "404", description = "Element not found")
-    })
-    public ResponseEntity<PaginatedResponse<ActivitePedagogiqueResponse>> getByElement(
-            @PathVariable Long elementId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size,
-            @RequestParam(defaultValue = "id") String sortBy,
-            @RequestParam(defaultValue = "asc") String sortDir) {
-        Pageable pageable = createPageable(page, size, sortBy, sortDir);
-        PaginatedResponse<ActivitePedagogique> result = activitePedagogiqueService.getByElement(elementId, pageable);
-        PaginatedResponse<ActivitePedagogiqueResponse> response = new PaginatedResponse<>(
-                result.getContent().stream().map(this::toResponse).toList(),
-                result.getPage(), result.getSize(), result.getTotalElements(), result.getTotalPages());
-        return ResponseEntity.ok(response);
-    }
-
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT', 'COORDINATOR')")
-    @Operation(summary = "Create a new activite pedagogique")
+    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT', 'COORDINATOR', 'TEACHER')")
+    @Operation(summary = "Create a new activity")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "201", description = "Activite created successfully"),
+            @ApiResponse(responseCode = "201", description = "Activity created successfully"),
             @ApiResponse(responseCode = "400", description = "Invalid input")
     })
     public ResponseEntity<ActivitePedagogiqueResponse> create(@Valid @RequestBody ActivitePedagogiqueRequest request) {
-        ElementDeModule element = new ElementDeModule();
-        element.setId(request.getElementDeModuleId());
         ActivitePedagogique activite = ActivitePedagogique.builder()
-                .type(request.getType()).volumeHoraire(request.getVolumeHoraire())
-                .elementDeModule(element).build();
+                .type(request.getType())
+                .volumeHoraire(request.getVolumeHoraire())
+                .build();
         ActivitePedagogique created = activitePedagogiqueService.create(activite);
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT', 'COORDINATOR')")
-    @Operation(summary = "Update an activite pedagogique")
+    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT', 'COORDINATOR', 'TEACHER')")
+    @Operation(summary = "Update an activity")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Activite updated successfully"),
-            @ApiResponse(responseCode = "404", description = "Activite not found")
+            @ApiResponse(responseCode = "200", description = "Activity updated successfully"),
+            @ApiResponse(responseCode = "404", description = "Activity not found")
     })
-    public ResponseEntity<ActivitePedagogiqueResponse> update(@PathVariable Long id,
-                                                               @Valid @RequestBody ActivitePedagogiqueRequest request) {
-        ElementDeModule element = new ElementDeModule();
-        element.setId(request.getElementDeModuleId());
+    public ResponseEntity<ActivitePedagogiqueResponse> update(
+            @PathVariable Long id,
+            @RequestBody java.util.Map<String, Object> request) {
         ActivitePedagogique updated = ActivitePedagogique.builder()
-                .type(request.getType()).volumeHoraire(request.getVolumeHoraire())
-                .elementDeModule(element).build();
+                .type(request.get("type") != null ? fr.smartcampus.shared.enums.TypeActivite.valueOf((String) request.get("type")) : null)
+                .volumeHoraire((Integer) request.get("volumeHoraire"))
+                .build();
         ActivitePedagogique result = activitePedagogiqueService.update(id, updated);
         return ResponseEntity.ok(toResponse(result));
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Delete an activite pedagogique")
+    @Operation(summary = "Delete an activity")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "204", description = "Activite deleted successfully"),
-            @ApiResponse(responseCode = "404", description = "Activite not found")
+            @ApiResponse(responseCode = "204", description = "Activity deleted successfully"),
+            @ApiResponse(responseCode = "404", description = "Activity not found")
     })
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         activitePedagogiqueService.delete(id);
@@ -127,10 +104,14 @@ public class ActivitePedagogiqueController extends BaseApiController {
 
     private ActivitePedagogiqueResponse toResponse(ActivitePedagogique a) {
         return ActivitePedagogiqueResponse.builder()
-                .id(a.getId()).type(a.getType()).volumeHoraire(a.getVolumeHoraire())
+                .id(a.getId())
+                .type(a.getType())
+                .volumeHoraire(a.getVolumeHoraire())
                 .elementDeModuleId(a.getElementDeModule() != null ? a.getElementDeModule().getId() : null)
-                .createdAt(a.getCreatedAt()).updatedAt(a.getUpdatedAt())
+                .createdAt(a.getCreatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(a.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(a.getUpdatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(a.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 }
-

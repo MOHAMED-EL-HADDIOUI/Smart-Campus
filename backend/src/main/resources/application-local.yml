@@ -1,0 +1,15 @@
+# Local development profile with defaults
+# DB_PASSWORD must be set as environment variable or in .env file
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/smartcampus
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+  flyway:
+    enabled: false

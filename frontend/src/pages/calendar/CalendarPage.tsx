@@ -26,7 +26,7 @@ import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isSameDay,
 import { meetingsApi, activitiesApi } from '../../api/endpoints';
 import type { Meeting, Activity } from '../../types';
 import PageHeader from '../../components/common/PageHeader';
-import { TableSkeleton } from '../../components/common/SkeletonLoader';
+import SkeletonLoader from '../../components/common/SkeletonLoader';
 
 interface CalendarEvent {
   id: number;
@@ -121,7 +121,7 @@ export default function CalendarPage() {
       />
 
       {isLoading ? (
-        <TableSkeleton rows={5} />
+        <SkeletonLoader variant="table" count={5} />
       ) : (
         <Paper sx={{ p: 2 }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>

@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -29,11 +30,9 @@ public class InvitationService {
         // Note: This would need user lookup by email, simplified here
 
         // Check for existing pending invitation
-        List<OrganizationInvitation> existing = invitationRepository.findByEmailAndOrganizationId(email, organizationId);
-        for (OrganizationInvitation inv : existing) {
-            if (inv.isValid()) {
-                throw new BadRequestException("Invitation already pending for this email");
-            }
+        Optional<OrganizationInvitation> existing = invitationRepository.findByEmailAndOrganizationId(email, organizationId);
+        if (existing.isPresent() && existing.get().isValid()) {
+            throw new BadRequestException("Invitation already pending for this email");
         }
 
         String token = UUID.randomUUID().toString();
@@ -49,7 +48,10 @@ public class InvitationService {
         OrganizationInvitation saved = invitationRepository.save(invitation);
 
         // Send invitation email
-        emailService.sendInvitationEmail(email, token, organizationId);
+        String invitationLink = "https://smartcampus.app/invite/" + token;
+        emailService.sendHtmlEmail(email, "You're invited to join SmartCampus",
+                "<p>You've been invited to join an organization on SmartCampus.</p>" +
+                "<p><a href=\"" + invitationLink + "\">Click here to accept</a></p>");
 
         log.info("Invitation sent to {} for organization {}", email, organizationId);
         return saved;

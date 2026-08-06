@@ -25,12 +25,12 @@ public interface PluginRepository extends JpaRepository<Plugin, Long> {
 
     Page<Plugin> findByStatusAndType(PluginStatus status, PluginType type, Pageable pageable);
 
-    @Query("SELECT p FROM Plugin p WHERE LOWER(p.name) LIKE LOWER(CONCAT('%', :query, '%')) " +
+    @Query("SELECT p FROM CampusPlugin p WHERE LOWER(p.name) LIKE LOWER(CONCAT('%', :query, '%')) " +
             "OR LOWER(p.description) LIKE LOWER(CONCAT('%', :query, '%')) " +
             "OR LOWER(p.author) LIKE LOWER(CONCAT('%', :query, '%'))")
     Page<Plugin> searchByQuery(@Param("query") String query, Pageable pageable);
 
-    @Query("SELECT p FROM Plugin p WHERE p.status = 'ACTIVE' AND LOWER(p.name) LIKE LOWER(CONCAT('%', :query, '%'))")
+    @Query("SELECT p FROM CampusPlugin p WHERE p.status = 'ACTIVE' AND LOWER(p.name) LIKE LOWER(CONCAT('%', :query, '%'))")
     Page<Plugin> searchActiveByName(@Param("query") String query, Pageable pageable);
 
     long countByStatus(PluginStatus status);

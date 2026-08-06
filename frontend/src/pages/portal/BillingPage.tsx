@@ -12,7 +12,6 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  Paper,
   Chip,
   Dialog,
   DialogTitle,
@@ -25,8 +24,6 @@ import {
   LinearProgress,
 } from '@mui/material';
 import {
-  CreditCard as CreditCardIcon,
-  Receipt as ReceiptIcon,
   Upgrade as UpgradeIcon,
   Download as DownloadIcon,
 } from '@mui/icons-material';

@@ -26,13 +26,8 @@ public class AiEvaluationService {
         double faithfulness = calculateFaithfulness(response, contextChunks);
         boolean isHallucination = detectHallucination(response, contextChunks);
 
-        return EvaluationResult.builder()
-                .groundedness(groundedness)
-                .citationScore(citationScore)
-                .faithfulness(faithfulness)
-                .isHallucination(isHallucination)
-                .overallScore((groundedness + citationScore + faithfulness) / 3.0)
-                .build();
+        return new EvaluationResult(groundedness, citationScore, faithfulness, isHallucination,
+                (groundedness + citationScore + faithfulness) / 3.0);
     }
 
     /**

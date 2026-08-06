@@ -39,10 +39,6 @@ public class AuditLog {
     private String ipAddress;
 
     @Column(nullable = false)
-    private LocalDateTime timestamp;
-
-    @PrePersist
-    protected void onCreate() {
-        timestamp = LocalDateTime.now();
-    }
+    @Builder.Default
+    private LocalDateTime timestamp = LocalDateTime.now();
 }

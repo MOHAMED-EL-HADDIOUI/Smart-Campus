@@ -6,7 +6,6 @@ import fr.smartcampus.shared.dto.PaginatedResponse;
 import fr.smartcampus.shared.dto.request.DepartementRequest;
 import fr.smartcampus.shared.dto.response.DepartementResponse;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,14 +20,14 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/v1/departements")
 @RequiredArgsConstructor
-@Tag(name = "Departements", description = "Departement management")
+@Tag(name = "Departements", description = "Department management")
 public class DepartementController extends BaseApiController {
 
     private final DepartementService departementService;
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT', 'READ_ONLY')")
-    @Operation(summary = "List all departements", description = "Returns a paginated list of departements")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "List all departements")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Departements retrieved successfully")
     })
@@ -46,7 +45,7 @@ public class DepartementController extends BaseApiController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT', 'READ_ONLY')")
+    @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Get a departement by ID")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Departement found"),
@@ -65,7 +64,9 @@ public class DepartementController extends BaseApiController {
             @ApiResponse(responseCode = "400", description = "Invalid input")
     })
     public ResponseEntity<DepartementResponse> create(@Valid @RequestBody DepartementRequest request) {
-        Departement departement = Departement.builder().nom(request.getNom()).build();
+        Departement departement = Departement.builder()
+                .nom(request.getNom())
+                .build();
         Departement created = departementService.create(departement);
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
     }
@@ -77,9 +78,12 @@ public class DepartementController extends BaseApiController {
             @ApiResponse(responseCode = "200", description = "Departement updated successfully"),
             @ApiResponse(responseCode = "404", description = "Departement not found")
     })
-    public ResponseEntity<DepartementResponse> update(@PathVariable Long id,
-                                                       @Valid @RequestBody DepartementRequest request) {
-        Departement updated = Departement.builder().nom(request.getNom()).build();
+    public ResponseEntity<DepartementResponse> update(
+            @PathVariable Long id,
+            @RequestBody java.util.Map<String, Object> request) {
+        Departement updated = Departement.builder()
+                .nom((String) request.get("nom"))
+                .build();
         Departement result = departementService.update(id, updated);
         return ResponseEntity.ok(toResponse(result));
     }
@@ -98,9 +102,12 @@ public class DepartementController extends BaseApiController {
 
     private DepartementResponse toResponse(Departement d) {
         return DepartementResponse.builder()
-                .id(d.getId()).nom(d.getNom())
-                .createdAt(d.getCreatedAt()).updatedAt(d.getUpdatedAt())
+                .id(d.getId())
+                .nom(d.getNom())
+                .createdAt(d.getCreatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(d.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(d.getUpdatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(d.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 }
-

@@ -3,6 +3,7 @@ package fr.smartcampus.domain.entity.cs;
 import fr.smartcampus.domain.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.Where;
 
@@ -13,7 +14,7 @@ import java.time.LocalDateTime;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
+@SuperBuilder
 @SQLDelete(sql = "UPDATE cs_knowledge_articles SET deleted = true WHERE id = ?")
 @Where(clause = "deleted = false")
 public class KnowledgeArticle extends BaseEntity {

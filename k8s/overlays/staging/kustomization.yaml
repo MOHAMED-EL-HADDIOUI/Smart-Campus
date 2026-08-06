@@ -4,19 +4,7 @@ kind: Kustomization
 namespace: smartcampus-staging
 
 resources:
-  - ../../namespace.yaml
-  - ../../backend-deployment.yaml
-  - ../../backend-service.yaml
-  - ../../frontend-deployment.yaml
-  - ../../frontend-service.yaml
-  - ../../postgres-statefulset.yaml
-  - ../../postgres-service.yaml
-  - ../../ingress.yaml
-  - ../../hpa.yaml
-  - ../../pdb.yaml
-  - ../../network-policy.yaml
-  - ../../configmap.yaml
-  - ../../secret.yaml
+  - ../../base
 
 patches:
   - target:

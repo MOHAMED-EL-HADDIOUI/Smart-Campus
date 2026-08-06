@@ -5,6 +5,7 @@ import com.stripe.exception.StripeException;
 import com.stripe.model.*;
 import com.stripe.model.checkout.Session;
 import com.stripe.param.*;
+import com.stripe.param.checkout.SessionCreateParams;
 import fr.smartcampus.domain.entity.Organization;
 import fr.smartcampus.domain.entity.billing.BillingPlan;
 import fr.smartcampus.domain.entity.billing.BillingSubscription;
@@ -157,11 +158,12 @@ public class StripeService {
     }
 
     public void setDefaultPaymentMethod(String customerId, String paymentMethodId) throws StripeException {
-        CustomerUpdateParams params = CustomerUpdateParams.builder()
-                .putInvoiceSettings("default_payment_method", paymentMethodId)
-                .build();
-
-        Customer.retrieve(customerId).update(params);
+        Customer customer = Customer.retrieve(customerId);
+        Map<String, Object> invoiceSettings = new HashMap<>();
+        invoiceSettings.put("default_payment_method", paymentMethodId);
+        Map<String, Object> params = new HashMap<>();
+        params.put("invoice_settings", invoiceSettings);
+        customer.update(params, null);
     }
 
     public List<PaymentMethod> listPaymentMethods(String customerId) throws StripeException {
@@ -180,8 +182,7 @@ public class StripeService {
 
     public Invoice voidInvoice(String invoiceId) throws StripeException {
         Invoice invoice = Invoice.retrieve(invoiceId);
-        InvoiceVoidParams params = InvoiceVoidParams.builder().build();
-        return invoice.voidInvoice(params);
+        return invoice.voidInvoice();
     }
 
     public Invoice finalizeInvoice(String invoiceId) throws StripeException {

@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.Where;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 
 @Entity
 @Table(name = "workflow_steps")
@@ -14,7 +15,7 @@ import lombok.*;
 @AllArgsConstructor
 @SQLDelete(sql = "UPDATE workflow_steps SET deleted = true WHERE id = ?")
 @Where(clause = "deleted = false")
-@Builder
+@SuperBuilder
 public class WorkflowStep extends BaseEntity {
 
     @Column(name = "workflow_id", nullable = false)

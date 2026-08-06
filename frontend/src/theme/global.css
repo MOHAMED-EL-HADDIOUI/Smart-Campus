@@ -40,5 +40,6 @@ a {
 
 .MuiDataGrid-root .MuiDataGrid-cell:focus,
 .MuiDataGrid-root .MuiDataGrid-columnHeader:focus {
-  outline: none;
+  outline: 2px solid #1976d2;
+  outline-offset: -2px;
 }

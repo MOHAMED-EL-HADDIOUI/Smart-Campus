@@ -11,7 +11,6 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  Paper,
   Avatar,
   Chip,
   IconButton,
@@ -31,7 +30,6 @@ import {
   Add as AddIcon,
   MoreVert as MoreVertIcon,
   Delete as DeleteIcon,
-  Edit as EditIcon,
   Block as BlockIcon,
 } from '@mui/icons-material';
 
@@ -52,7 +50,6 @@ interface MembersPageProps {
   onInvite: (email: string, role: string) => Promise<void>;
   onRemove: (memberId: string) => Promise<void>;
   onSuspend: (memberId: string) => Promise<void>;
-  onUpdateRole: (memberId: string, role: string) => Promise<void>;
 }
 
 const MembersPage: React.FC<MembersPageProps> = ({
@@ -60,7 +57,6 @@ const MembersPage: React.FC<MembersPageProps> = ({
   onInvite,
   onRemove,
   onSuspend,
-  onUpdateRole,
 }) => {
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');

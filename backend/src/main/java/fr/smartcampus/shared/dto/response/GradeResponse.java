@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 
 @Data
@@ -28,7 +29,7 @@ public class GradeResponse {
     private Integer ectsCredits;
     private String status;
     private Long validatedBy;
-    private LocalDateTime validatedAt;
+    private Instant validatedAt;
     private String comments;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

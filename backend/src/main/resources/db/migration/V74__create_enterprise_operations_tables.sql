@@ -112,14 +112,7 @@ CREATE TABLE IF NOT EXISTS ent_tenant_quotas (
 
 CREATE INDEX idx_ent_quotas_org ON ent_tenant_quotas(organization_id);
 
--- Quota types
-INSERT INTO ent_tenant_config (organization_id, config_key, config_value) VALUES
-(1, 'quotas.users.max', '{"value": 100}'),
-(1, 'quotas.storage.bytes', '{"value": 10737418240}'),
-(1, 'quotas.api.calls.per_day', '{"value": 100000}'),
-(1, 'quotas.ai.tokens.per_month', '{"value": 1000000}'),
-(1, 'quotas.documents.max', '{"value": 10000}');
-
+-- Quota types (seeded at runtime per organization; no org exists at migration time)
 -- Policies
 CREATE TABLE IF NOT EXISTS ent_policies (
     id BIGSERIAL PRIMARY KEY,
@@ -141,7 +134,7 @@ CREATE INDEX idx_ent_policies_type ON ent_policies(policy_type);
 INSERT INTO ent_policies (policy_type, name, rules, is_enabled) VALUES
 ('password', 'Default Password Policy', '{"min_length": 8, "require_uppercase": true, "require_lowercase": true, "require_digit": true, "require_special": true, "max_age_days": 90}', true),
 ('mfa', 'Default MFA Policy', '{"require_for_admin": true, "require_for_all": false, "allowed_methods": ["totp", "sms"]}', true),
-('retention', 'Default Retention Policy', {"audit_logs_days": 365, "backups_days": 90, "deleted_entities_days": 30}', true),
+('retention', 'Default Retention Policy', '{"audit_logs_days": 365, "backups_days": 90, "deleted_entities_days": 30}', true),
 ('upload', 'Default Upload Policy', '{"max_file_size_mb": 50, "allowed_types": ["pdf", "docx", "pptx", "xlsx", "csv", "txt", "png", "jpg"]}', true);
 
 -- Audit trail (immutable)

@@ -2,7 +2,7 @@ CREATE TABLE cloud_deployments (
     id BIGSERIAL PRIMARY KEY,
     service_name VARCHAR(200) NOT NULL,
     provider VARCHAR(20) NOT NULL,
-    version VARCHAR(50) NOT NULL,
+    service_version VARCHAR(50) NOT NULL,
     deployment_type VARCHAR(30) NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
     region_id BIGINT,

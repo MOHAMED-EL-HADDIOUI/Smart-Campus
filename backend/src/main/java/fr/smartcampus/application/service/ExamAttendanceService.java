@@ -28,7 +28,7 @@ public class ExamAttendanceService {
             throw new BadRequestException("L'étudiant est déjà inscrit à cet examen");
         }
         if (examAttendance.getArrivalTime() == null) {
-            examAttendance.setArrivalTime(LocalDateTime.now());
+            examAttendance.setArrivalTime(java.time.Instant.now());
         }
         return examAttendanceRepository.save(examAttendance);
     }
@@ -75,7 +75,7 @@ public class ExamAttendanceService {
             attendance.setRemarks(remarks);
         }
         if (status == AttendanceStatus.LATE && attendance.getArrivalTime() == null) {
-            attendance.setArrivalTime(LocalDateTime.now());
+            attendance.setArrivalTime(java.time.Instant.now());
         }
         return examAttendanceRepository.save(attendance);
     }

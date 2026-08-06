@@ -6,11 +6,16 @@ import fr.smartcampus.domain.entity.Notification;
 import fr.smartcampus.shared.enums.NotificationType;
 import fr.smartcampus.shared.exception.ResourceNotFoundException;
 import fr.smartcampus.infrastructure.security.JwtAuthenticationFilter;
+import fr.smartcampus.infrastructure.security.RateLimitFilter;
+import fr.smartcampus.infrastructure.security.SecurityConfig;
+import jakarta.servlet.FilterChain;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -18,18 +23,20 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(NotificationController.class)
+@Import(SecurityConfig.class)
 @DisplayName("NotificationController Tests")
 class NotificationControllerTest {
 
@@ -46,10 +53,27 @@ class NotificationControllerTest {
     private JwtAuthenticationFilter jwtAuthenticationFilter;
 
     @MockBean
+    private RateLimitFilter rateLimitFilter;
+
+    @MockBean
     private fr.smartcampus.infrastructure.idempotency.IdempotencyService idempotencyService;
 
     @MockBean
     private fr.smartcampus.infrastructure.logging.StructuredLogger structuredLogger;
+
+    @BeforeEach
+    void passThroughFilters() throws Exception {
+        doAnswer(invocation -> {
+            FilterChain chain = invocation.getArgument(2);
+            chain.doFilter(invocation.getArgument(0), invocation.getArgument(1));
+            return null;
+        }).when(jwtAuthenticationFilter).doFilter(any(), any(), any());
+        doAnswer(invocation -> {
+            FilterChain chain = invocation.getArgument(2);
+            chain.doFilter(invocation.getArgument(0), invocation.getArgument(1));
+            return null;
+        }).when(rateLimitFilter).doFilter(any(), any(), any());
+    }
 
     @Test
     @DisplayName("Should return user notifications as paginated list")
@@ -62,7 +86,7 @@ class NotificationControllerTest {
                 .type(NotificationType.INFO)
                 .read(false)
                 .userId(1L)
-                .createdAt(LocalDateTime.now())
+                .createdAt(Instant.now())
                 .build();
         Notification n2 = Notification.builder()
                 .id(2L)
@@ -71,13 +95,13 @@ class NotificationControllerTest {
                 .type(NotificationType.WARNING)
                 .read(true)
                 .userId(1L)
-                .createdAt(LocalDateTime.now())
+                .createdAt(Instant.now())
                 .build();
 
         Page<Notification> page = new PageImpl<>(List.of(n1, n2), PageRequest.of(0, 20), 2);
-        when(notificationService.getByUserId(1L, any(Pageable.class))).thenReturn(page);
+        when(notificationService.getByUserId(eq(1L), any(Pageable.class))).thenReturn(page);
 
-        mockMvc.perform(get("/notifications/user/1")
+        mockMvc.perform(get("/v1/notifications/user/1")
                         .param("page", "0")
                         .param("size", "20"))
                 .andExpect(status().isOk())
@@ -93,7 +117,7 @@ class NotificationControllerTest {
     void getUnreadCount_shouldReturnCount() throws Exception {
         when(notificationService.getUnreadCount(1L)).thenReturn(5L);
 
-        mockMvc.perform(get("/notifications/user/1/unread-count"))
+        mockMvc.perform(get("/v1/notifications/user/1/unread-count"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", is(5)));
     }
@@ -109,12 +133,12 @@ class NotificationControllerTest {
                 .type(NotificationType.INFO)
                 .read(true)
                 .userId(1L)
-                .createdAt(LocalDateTime.now())
+                .createdAt(Instant.now())
                 .build();
 
         when(notificationService.markAsRead(1L)).thenReturn(notification);
 
-        mockMvc.perform(put("/notifications/1/read"))
+        mockMvc.perform(put("/v1/notifications/1/read"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id", is(1)))
                 .andExpect(jsonPath("$.read", is(true)));
@@ -127,7 +151,7 @@ class NotificationControllerTest {
         when(notificationService.markAsRead(99L))
                 .thenThrow(new ResourceNotFoundException("Notification", "id", 99L));
 
-        mockMvc.perform(put("/notifications/99/read"))
+        mockMvc.perform(put("/v1/notifications/99/read"))
                 .andExpect(status().isNotFound());
     }
 
@@ -135,7 +159,7 @@ class NotificationControllerTest {
     @DisplayName("Should mark all notifications as read")
     @WithMockUser(roles = {"ADMIN"})
     void markAllAsRead_shouldReturn200() throws Exception {
-        mockMvc.perform(put("/notifications/user/1/read-all"))
+        mockMvc.perform(put("/v1/notifications/user/1/read-all"))
                 .andExpect(status().isOk());
 
         verify(notificationService).markAllAsRead(1L);
@@ -145,7 +169,7 @@ class NotificationControllerTest {
     @DisplayName("Should delete notification and return 204")
     @WithMockUser(roles = {"ADMIN"})
     void delete_shouldReturn204() throws Exception {
-        mockMvc.perform(delete("/notifications/1"))
+        mockMvc.perform(delete("/v1/notifications/1"))
                 .andExpect(status().isNoContent());
 
         verify(notificationService).delete(1L);
@@ -158,14 +182,14 @@ class NotificationControllerTest {
         doThrow(new ResourceNotFoundException("Notification", "id", 99L))
                 .when(notificationService).delete(99L);
 
-        mockMvc.perform(delete("/notifications/99"))
+        mockMvc.perform(delete("/v1/notifications/99"))
                 .andExpect(status().isNotFound());
     }
 
     @Test
-    @DisplayName("Should return 403 when not authenticated")
-    void getByUserId_shouldReturn403WhenNotAuthenticated() throws Exception {
-        mockMvc.perform(get("/notifications/user/1"))
-                .andExpect(status().isForbidden());
+    @DisplayName("Should return 401 when not authenticated")
+    void getByUserId_shouldReturn401WhenNotAuthenticated() throws Exception {
+        mockMvc.perform(get("/v1/notifications/user/1"))
+                .andExpect(status().isUnauthorized());
     }
 }

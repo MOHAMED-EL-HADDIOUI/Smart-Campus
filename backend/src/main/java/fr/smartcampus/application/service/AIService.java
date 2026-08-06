@@ -1,10 +1,16 @@
 package fr.smartcampus.application.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.smartcampus.domain.entity.AIChat;
 import fr.smartcampus.infrastructure.ai.AIGateway;
 import fr.smartcampus.infrastructure.ai.LLMProvider;
+import fr.smartcampus.infrastructure.ai.PromptSecurityFilter;
 import fr.smartcampus.infrastructure.persistence.repository.AIChatRepository;
+import fr.smartcampus.infrastructure.security.AiRateLimiter;
+import fr.smartcampus.infrastructure.security.AiResponseSanitizer;
 import fr.smartcampus.shared.dto.PaginatedResponse;
+import fr.smartcampus.shared.exception.BadRequestException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -12,7 +18,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,21 +29,39 @@ import java.util.Map;
 @Slf4j
 public class AIService {
 
+    private static final ObjectMapper objectMapper = new ObjectMapper();
     private final AIChatRepository chatRepository;
     private final StudentService studentService;
     private final DashboardService dashboardService;
     private final AIGateway aiGateway;
+    private final PromptSecurityFilter promptSecurityFilter;
+    private final AiResponseSanitizer aiResponseSanitizer;
+    private final AiRateLimiter aiRateLimiter;
 
     public AIChat chat(Long userId, String message, String chatType) {
-        String response = generateResponse(message, chatType);
+        String safeMessage = promptSecurityFilter.sanitizeInput(message);
+
+        // SECURITY: reject prompt injection attempts before they reach the LLM.
+        if (promptSecurityFilter.containsInjectionAttempt(safeMessage)) {
+            throw new BadRequestException("Message rejeté : contenu non autorisé");
+        }
+
+        // SECURITY: per-user rate limiting shared with the copilot path.
+        AiRateLimiter.RateLimitResult rateLimit =
+                aiRateLimiter.checkRateLimit(userId, null, estimateTokens(safeMessage));
+        if (!rateLimit.isAllowed()) {
+            throw new BadRequestException("Limite d'utilisation de l'IA atteinte : " + rateLimit.reason());
+        }
+
+        String response = generateResponse(safeMessage, chatType);
         AIChat chat = AIChat.builder()
                 .userId(userId)
-                .message(message)
+                .message(safeMessage)
                 .response(response)
                 .chatType(chatType)
                 .build();
-        chat.setCreatedAt(LocalDateTime.now());
-        log.info("AI chat from user {}: {}", userId, message);
+        chat.setCreatedAt(Instant.now());
+        log.info("AI chat from user {}: {}", userId, safeMessage);
         return chatRepository.save(chat);
     }
 
@@ -122,17 +146,22 @@ public class AIService {
     @Transactional(readOnly = true)
     public Map<String, Object> naturalLanguageQuery(String query) {
         Map<String, Object> result = new HashMap<>();
-        result.put("query", query);
+        String safeQuery = promptSecurityFilter.sanitizeInput(query);
+        result.put("query", safeQuery);
 
         try {
+            if (promptSecurityFilter.containsInjectionAttempt(safeQuery)) {
+                throw new BadRequestException("Message rejeté : contenu non autorisé");
+            }
             LLMProvider.ChatResponse aiResponse = aiGateway.chat(
                     List.of(LLMProvider.Message.system(
                             "You are a data query assistant for a university management system. " +
                                     "Help users find information about departments, programs, modules, teachers, and academic activities. " +
                                     "Respond conversationally with the information they need."),
-                            LLMProvider.Message.user(query)));
+                            LLMProvider.Message.user(safeQuery)));
 
-            result.put("answer", aiResponse.content());
+            String answer = aiResponseSanitizer.sanitizeForMarkdown(aiResponse.content());
+            result.put("answer", aiResponseSanitizer.redactSensitiveInfo(answer));
             result.put("model", aiResponse.model());
         } catch (Exception e) {
             log.warn("AI query failed, using fallback: {}", e.getMessage());
@@ -162,13 +191,20 @@ public class AIService {
                             LLMProvider.Message.system(systemPrompt),
                             LLMProvider.Message.user(message)
                     ));
-            return response.content();
+            // SECURITY: strip active content and redact sensitive data before
+            // the response is stored/displayed.
+            String content = aiResponseSanitizer.sanitizeForMarkdown(response.content());
+            return aiResponseSanitizer.redactSensitiveInfo(content);
         } catch (Exception e) {
             log.warn("AI chat failed for type {}, using fallback: {}", chatType, e.getMessage());
             return "I understand your question about " + chatType.toLowerCase().replace("_", " ") +
                     ". Our AI service is currently processing your request. " +
                     "Please try again or contact your academic advisor for immediate assistance.";
         }
+    }
+
+    private int estimateTokens(String message) {
+        return (message == null ? 0 : message.length() / 4) + 500;
     }
 
     private String extractRiskLevel(String analysis) {
@@ -189,16 +225,13 @@ public class AIService {
 
     private List<String> extractJsonArray(String json, String field) {
         try {
-            int fieldIdx = json.indexOf("\"" + field + "\"");
-            if (fieldIdx == -1) return List.of("See AI analysis for details");
-            int arrayStart = json.indexOf("[", fieldIdx);
-            if (arrayStart == -1) return List.of("See AI analysis for details");
-            int arrayEnd = json.indexOf("]", arrayStart);
-            if (arrayEnd == -1) return List.of("See AI analysis for details");
-            String content = json.substring(arrayStart + 1, arrayEnd);
-            return java.util.Arrays.stream(content.split(","))
-                    .map(s -> s.replaceAll("\"", "").trim())
-                    .filter(s -> !s.isEmpty())
+            JsonNode root = objectMapper.readTree(json);
+            JsonNode arrayNode = root.path(field);
+            if (!arrayNode.isArray() || arrayNode.isEmpty()) {
+                return List.of("See AI analysis for details");
+            }
+            return java.util.stream.StreamSupport.stream(arrayNode.spliterator(), false)
+                    .map(JsonNode::asText)
                     .toList();
         } catch (Exception e) {
             return List.of("See AI analysis for details");

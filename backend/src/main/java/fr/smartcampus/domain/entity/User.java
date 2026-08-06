@@ -3,6 +3,7 @@ package fr.smartcampus.domain.entity;
 import fr.smartcampus.shared.enums.UserRole;
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDateTime;
 
@@ -41,6 +42,10 @@ public class User extends BaseEntity {
 
     @Column(name = "account_locked_until")
     private LocalDateTime accountLockedUntil;
+
+    @Builder.Default
+    @Column(name = "password_change_required", nullable = false)
+    private Boolean passwordChangeRequired = false;
 
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "enseignant_id")

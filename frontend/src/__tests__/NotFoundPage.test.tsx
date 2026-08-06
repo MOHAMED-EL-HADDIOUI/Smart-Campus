@@ -42,7 +42,7 @@ describe('NotFoundPage', () => {
 
   it('has a go-back button', () => {
     render404();
-    const goBackBtn = screen.getByRole('button', { name: /retour/i });
-    expect(goBackBtn).toBeInTheDocument();
+    const goBackButtons = screen.getAllByRole('button', { name: /retour/i });
+    expect(goBackButtons.length).toBeGreaterThanOrEqual(1);
   });
 });

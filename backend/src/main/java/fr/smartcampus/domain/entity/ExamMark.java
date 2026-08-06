@@ -4,8 +4,9 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.Where;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Entity
 @Table(name = "exam_mark")
@@ -14,7 +15,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @SQLDelete(sql = "UPDATE exam_mark SET deleted = true WHERE id = ?")
 @Where(clause = "deleted = false")
-@Builder
+@SuperBuilder
 public class ExamMark extends BaseEntity {
 
     @Id
@@ -41,5 +42,5 @@ public class ExamMark extends BaseEntity {
     private Long gradedBy;
 
     @Column(name = "graded_at")
-    private LocalDateTime gradedAt;
+    private Instant gradedAt;
 }

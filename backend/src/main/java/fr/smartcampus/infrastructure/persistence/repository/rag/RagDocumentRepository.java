@@ -42,6 +42,6 @@ public interface RagDocumentRepository extends JpaRepository<RagDocument, Long> 
     @Query("SELECT d FROM RagDocument d WHERE d.organizationId = :orgId AND LOWER(d.name) LIKE LOWER(CONCAT('%', :query, '%'))")
     List<RagDocument> searchByName(@Param("orgId") Long organizationId, @Param("query") String query);
 
-    @Query("SELECT d FROM RagDocument d WHERE d.organizationId = :orgId AND :tag = ANY(d.tags)")
+    @Query(value = "SELECT * FROM rag_documents d WHERE d.organization_id = :orgId AND :tag = ANY(d.tags) AND d.deleted = false", nativeQuery = true)
     List<RagDocument> findByTag(@Param("orgId") Long organizationId, @Param("tag") String tag);
 }

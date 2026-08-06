@@ -21,7 +21,6 @@ import {
   SmartToy as AIIcon,
   Api as ApiIcon,
   TrendingUp as TrendingUpIcon,
-  Warning as WarningIcon,
 } from '@mui/icons-material';
 
 interface DashboardStats {

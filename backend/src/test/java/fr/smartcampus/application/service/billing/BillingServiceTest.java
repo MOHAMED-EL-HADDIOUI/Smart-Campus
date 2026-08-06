@@ -141,7 +141,7 @@ class BillingServiceTest {
         BillingSubscription result = billingService.createSubscription(1L, "professional", "monthly", "sub_123");
 
         assertThat(result).isNotNull();
-        assertThat(result.getStatus()).isEqualTo(BillingSubscription.STATUS_ACTIVE);
+        assertThat(result.getStatus()).isEqualTo(BillingSubscription.STATUS_TRIALING);
         assertThat(result.getStripeSubscriptionId()).isEqualTo("sub_123");
     }
 

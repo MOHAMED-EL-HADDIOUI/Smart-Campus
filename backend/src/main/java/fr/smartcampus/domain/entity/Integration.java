@@ -4,6 +4,7 @@ import fr.smartcampus.shared.enums.IntegrationStatus;
 import fr.smartcampus.shared.enums.IntegrationType;
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDateTime;
 
@@ -14,7 +15,7 @@ import java.time.LocalDateTime;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
+@SuperBuilder
 public class Integration extends BaseEntity {
 
     @Id

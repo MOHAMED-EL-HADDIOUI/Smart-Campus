@@ -32,6 +32,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -50,6 +51,7 @@ public class AuthService {
     private final EmailService emailService;
     private final PasswordPolicy passwordPolicy;
 
+    @Transactional
     public TokenResponse login(LoginRequest request) {
         User user = userRepository.findByUsername(request.getUsername())
                 .orElseThrow(() -> new BadRequestException("Invalid username or password"));
@@ -69,7 +71,7 @@ public class AuthService {
             log.info("User '{}' logged in successfully", request.getUsername());
 
             UserDetails userDetails = (UserDetails) authentication.getPrincipal();
-            return buildTokenResponse(userDetails, user.getId());
+            return buildTokenResponse(userDetails, user.getId(), user.getPasswordChangeRequired());
         } catch (Exception e) {
             user.incrementFailedLoginAttempts();
             userRepository.save(user);
@@ -109,21 +111,24 @@ public class AuthService {
                 .orElseThrow(() -> new ResourceNotFoundException("User", "username", username));
 
         UserDetails userDetails = UserPrincipal.create(user);
-        return buildTokenResponse(userDetails, user.getId());
+        return buildTokenResponse(userDetails, user.getId(), user.getPasswordChangeRequired());
     }
 
     @Transactional
     public void logout(String accessToken, Long userId) {
-        if (accessToken != null && jwtTokenProvider.validateToken(accessToken)) {
-            try {
-                TokenBlacklist blacklisted = TokenBlacklist.builder()
-                        .token(accessToken)
-                        .userId(userId)
-                        .expiresAt(LocalDateTime.now().plus(Duration.ofMillis(jwtTokenProvider.getJwtExpirationMs())))
-                        .build();
-                tokenBlacklistRepository.save(blacklisted);
-            } catch (Exception e) {
-                log.warn("Failed to blacklist access token: {}", e.getMessage());
+        if (accessToken != null) {
+            String token = accessToken.startsWith("Bearer ") ? accessToken.substring(7) : accessToken;
+            if (jwtTokenProvider.validateToken(token)) {
+                try {
+                    TokenBlacklist blacklisted = TokenBlacklist.builder()
+                            .token(JwtTokenProvider.hashToken(token))
+                            .userId(userId)
+                            .expiresAt(LocalDateTime.now().plus(Duration.ofMillis(jwtTokenProvider.getJwtExpirationMs())))
+                            .build();
+                    tokenBlacklistRepository.save(blacklisted);
+                } catch (Exception e) {
+                    log.warn("Failed to blacklist access token: {}", e.getMessage());
+                }
             }
         }
 
@@ -169,8 +174,13 @@ public class AuthService {
 
     @Transactional
     public void forgotPassword(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new BadRequestException("No account found with that email"));
+        Optional<User> userOpt = userRepository.findByEmail(email);
+        if (userOpt.isEmpty()) {
+            // Uniform response: never reveal whether an account exists.
+            log.info("Password reset requested for unknown email");
+            return;
+        }
+        User user = userOpt.get();
 
         String token = UUID.randomUUID().toString();
         PasswordResetToken resetToken = PasswordResetToken.builder()
@@ -232,11 +242,12 @@ public class AuthService {
         }
 
         user.setPassword(passwordEncoder.encode(newPassword));
+        user.setPasswordChangeRequired(false);
         userRepository.save(user);
         log.info("Password changed for user '{}'", username);
     }
 
-    private TokenResponse buildTokenResponse(UserDetails userDetails, Long userId) {
+    private TokenResponse buildTokenResponse(UserDetails userDetails, Long userId, boolean passwordChangeRequired) {
         String accessToken = jwtTokenProvider.generateAccessToken(userDetails);
         String refreshToken = jwtTokenProvider.generateRefreshToken(userDetails);
 
@@ -254,6 +265,7 @@ public class AuthService {
                 .refreshToken(refreshToken)
                 .tokenType("Bearer")
                 .expiresIn(jwtTokenProvider.getJwtExpirationMs() / 1000)
+                .passwordChangeRequired(passwordChangeRequired)
                 .build();
     }
 }

@@ -69,7 +69,7 @@ public class ExcelExporter {
                 String[] values = new String[headers.length];
                 for (int i = 0; i < headers.length; i++) {
                     Object val = map.get(headers[i]);
-                    values[i] = val != null ? val.toString() : "";
+                    values[i] = FormulaInjection.sanitize(val != null ? val.toString() : "");
                 }
                 rows.put(String.valueOf(rows.size()), values);
             } else {
@@ -88,7 +88,7 @@ public class ExcelExporter {
                     if (matched != null) {
                         try {
                             Object val = fieldMap.get(matched).get(item);
-                            values[i] = val != null ? val.toString() : "";
+                            values[i] = FormulaInjection.sanitize(val != null ? val.toString() : "");
                         } catch (IllegalAccessException e) {
                             values[i] = "";
                         }

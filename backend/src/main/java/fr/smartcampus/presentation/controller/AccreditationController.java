@@ -2,7 +2,6 @@ package fr.smartcampus.presentation.controller;
 
 import fr.smartcampus.application.service.AccreditationService;
 import fr.smartcampus.domain.entity.Accreditation;
-import fr.smartcampus.domain.entity.Filiere;
 import fr.smartcampus.shared.dto.PaginatedResponse;
 import fr.smartcampus.shared.dto.request.AccreditationRequest;
 import fr.smartcampus.shared.dto.response.AccreditationResponse;
@@ -57,27 +56,6 @@ public class AccreditationController extends BaseApiController {
         return ResponseEntity.ok(toResponse(accreditation));
     }
 
-    @GetMapping("/by-filiere/{filiereId}")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "List accreditations by filiere")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Accreditations retrieved successfully"),
-            @ApiResponse(responseCode = "404", description = "Filiere not found")
-    })
-    public ResponseEntity<PaginatedResponse<AccreditationResponse>> getByFiliere(
-            @PathVariable Long filiereId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size,
-            @RequestParam(defaultValue = "id") String sortBy,
-            @RequestParam(defaultValue = "asc") String sortDir) {
-        Pageable pageable = createPageable(page, size, sortBy, sortDir);
-        PaginatedResponse<Accreditation> result = accreditationService.getByFiliere(filiereId, pageable);
-        PaginatedResponse<AccreditationResponse> response = new PaginatedResponse<>(
-                result.getContent().stream().map(this::toResponse).toList(),
-                result.getPage(), result.getSize(), result.getTotalElements(), result.getTotalPages());
-        return ResponseEntity.ok(response);
-    }
-
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT')")
     @Operation(summary = "Create a new accreditation")
@@ -86,11 +64,10 @@ public class AccreditationController extends BaseApiController {
             @ApiResponse(responseCode = "400", description = "Invalid input")
     })
     public ResponseEntity<AccreditationResponse> create(@Valid @RequestBody AccreditationRequest request) {
-        Filiere filiere = new Filiere();
-        filiere.setId(request.getFiliereId());
         Accreditation accreditation = Accreditation.builder()
-                .dateDebut(request.getDateDebut()).dateFin(request.getDateFin())
-                .filiere(filiere).build();
+                .dateDebut(request.getDateDebut())
+                .dateFin(request.getDateFin())
+                .build();
         Accreditation created = accreditationService.create(accreditation);
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
     }
@@ -102,13 +79,13 @@ public class AccreditationController extends BaseApiController {
             @ApiResponse(responseCode = "200", description = "Accreditation updated successfully"),
             @ApiResponse(responseCode = "404", description = "Accreditation not found")
     })
-    public ResponseEntity<AccreditationResponse> update(@PathVariable Long id,
-                                                         @Valid @RequestBody AccreditationRequest request) {
-        Filiere filiere = new Filiere();
-        filiere.setId(request.getFiliereId());
+    public ResponseEntity<AccreditationResponse> update(
+            @PathVariable Long id,
+            @RequestBody java.util.Map<String, Object> request) {
         Accreditation updated = Accreditation.builder()
-                .dateDebut(request.getDateDebut()).dateFin(request.getDateFin())
-                .filiere(filiere).build();
+                .dateDebut((java.time.LocalDate) request.get("dateDebut"))
+                .dateFin((java.time.LocalDate) request.get("dateFin"))
+                .build();
         Accreditation result = accreditationService.update(id, updated);
         return ResponseEntity.ok(toResponse(result));
     }
@@ -127,11 +104,15 @@ public class AccreditationController extends BaseApiController {
 
     private AccreditationResponse toResponse(Accreditation a) {
         return AccreditationResponse.builder()
-                .id(a.getId()).dateDebut(a.getDateDebut()).dateFin(a.getDateFin())
+                .id(a.getId())
+                .dateDebut(a.getDateDebut())
+                .dateFin(a.getDateFin())
                 .filiereId(a.getFiliere() != null ? a.getFiliere().getId() : null)
                 .filiereTitre(a.getFiliere() != null ? a.getFiliere().getTitre() : null)
-                .createdAt(a.getCreatedAt()).updatedAt(a.getUpdatedAt())
+                .createdAt(a.getCreatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(a.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(a.getUpdatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(a.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 }
-

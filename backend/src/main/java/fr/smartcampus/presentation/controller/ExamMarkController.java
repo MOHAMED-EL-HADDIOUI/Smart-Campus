@@ -150,8 +150,8 @@ public class ExamMarkController extends BaseApiController {
                 .isPassed(em.getIsPassed())
                 .gradedBy(em.getGradedBy())
                 .gradedAt(em.getGradedAt())
-                .createdAt(em.getCreatedAt())
-                .updatedAt(em.getUpdatedAt())
+                .createdAt(em.getCreatedAt() != null ? java.time.LocalDateTime.ofInstant(em.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(em.getUpdatedAt() != null ? java.time.LocalDateTime.ofInstant(em.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 }

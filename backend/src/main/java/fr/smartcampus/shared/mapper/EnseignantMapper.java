@@ -8,34 +8,14 @@ import fr.smartcampus.shared.dto.request.CreateEnseignantVacataireRequest;
 import fr.smartcampus.shared.dto.response.EnseignantPermanentResponse;
 import fr.smartcampus.shared.dto.response.EnseignantResponse;
 import fr.smartcampus.shared.dto.response.EnseignantVacataireResponse;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.MappingTarget;
-import org.mapstruct.BeanMapping;
-import org.mapstruct.Builder;
+import org.mapstruct.*;
+
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 @Mapper(componentModel = "spring")
 public interface EnseignantMapper {
-
-    // TODO: Fix Lombok builder inheritance issues
-    // @Mapping(target = "id", ignore = true)
-    // @Mapping(target = "reunionAnnuelles", ignore = true)
-    // @Mapping(target = "coordinations", ignore = true)
-    // @Mapping(target = "affectationEnseignements", ignore = true)
-    // @Mapping(target = "affectationDepts", ignore = true)
-    // @Mapping(target = "createdAt", ignore = true)
-    // @Mapping(target = "updatedAt", ignore = true)
-    // EnseignantPermanent toPermanentEntity(CreateEnseignantPermanentRequest request);
-
-    // TODO: Fix Lombok builder inheritance issues
-    // @Mapping(target = "id", ignore = true)
-    // @Mapping(target = "reunionAnnuelles", ignore = true)
-    // @Mapping(target = "coordinations", ignore = true)
-    // @Mapping(target = "affectationEnseignements", ignore = true)
-    // @Mapping(target = "diplomes", ignore = true)
-    // @Mapping(target = "createdAt", ignore = true)
-    // @Mapping(target = "updatedAt", ignore = true)
-    // EnseignantVacataire toVacataireEntity(CreateEnseignantVacataireRequest request);
 
     @BeanMapping(builder = @Builder(disableBuilder = true))
     @Mapping(target = "type", expression = "java(enseignant instanceof fr.smartcampus.domain.entity.EnseignantPermanent ? \"PERMANENT\" : \"VACATAIRE\")")
@@ -70,5 +50,11 @@ public interface EnseignantMapper {
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     void updateVacataireEntityFromRequest(CreateEnseignantVacataireRequest request, @MappingTarget EnseignantVacataire enseignant);
-}
 
+    default LocalDateTime instantToLocalDateTime(Instant instant) {
+        if (instant == null) {
+            return null;
+        }
+        return LocalDateTime.ofInstant(instant, ZoneId.systemDefault());
+    }
+}

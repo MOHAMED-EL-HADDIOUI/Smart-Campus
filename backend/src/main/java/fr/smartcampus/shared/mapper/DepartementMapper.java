@@ -5,6 +5,9 @@ import fr.smartcampus.shared.dto.request.DepartementRequest;
 import fr.smartcampus.shared.dto.response.DepartementResponse;
 import org.mapstruct.*;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 /**
@@ -50,4 +53,14 @@ public interface DepartementMapper {
     @Mapping(target = "filieres", ignore = true)
     @Mapping(target = "affectationDepts", ignore = true)
     void updateEntityFromRequest(DepartementRequest request, @MappingTarget Departement entity);
+
+    /**
+     * Convert Instant to LocalDateTime for response DTOs.
+     */
+    default LocalDateTime instantToLocalDateTime(Instant instant) {
+        if (instant == null) {
+            return null;
+        }
+        return LocalDateTime.ofInstant(instant, ZoneId.systemDefault());
+    }
 }

@@ -91,6 +91,13 @@ public class GlobalExceptionHandler {
                 .body(buildErrorBody(HttpStatus.UNAUTHORIZED.value(), "Unauthorized", "Authentication required"));
     }
 
+    @ExceptionHandler(InvalidWebhookSignatureException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidWebhookSignature(InvalidWebhookSignatureException ex) {
+        log.warn("Invalid webhook signature: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(buildErrorBody(HttpStatus.UNAUTHORIZED.value(), "Unauthorized", ex.getMessage()));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGeneralException(Exception ex) {
         log.error("Unexpected error occurred", ex);

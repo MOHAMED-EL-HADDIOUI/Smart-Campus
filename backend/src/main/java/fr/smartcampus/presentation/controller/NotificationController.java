@@ -97,7 +97,7 @@ public class NotificationController extends BaseApiController {
                 .read(n.isRead())
                 .userId(n.getUserId())
                 .link(n.getLink())
-                .createdAt(n.getCreatedAt())
+                .createdAt(n.getCreatedAt() != null ? java.time.LocalDateTime.ofInstant(n.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 }

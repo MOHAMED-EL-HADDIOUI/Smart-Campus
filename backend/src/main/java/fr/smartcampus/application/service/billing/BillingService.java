@@ -66,7 +66,7 @@ public class BillingService {
                 .orElseThrow(() -> new ResourceNotFoundException("Organization", organizationId));
 
         BillingPlan plan = planRepository.findBySlug(planSlug)
-                .orElseThrow(() -> new ResourceNotFoundException("Plan", planSlug));
+                .orElseThrow(() -> new ResourceNotFoundException("Plan", "slug", planSlug));
 
         // Create or get Stripe customer
         if (org.getStripeCustomerId() == null) {
@@ -88,7 +88,7 @@ public class BillingService {
                 .orElseThrow(() -> new ResourceNotFoundException("Organization", organizationId));
 
         BillingPlan plan = planRepository.findBySlug(planSlug)
-                .orElseThrow(() -> new ResourceNotFoundException("Plan", planSlug));
+                .orElseThrow(() -> new ResourceNotFoundException("Plan", "slug", planSlug));
 
         // Check for existing active subscription
         Optional<BillingSubscription> existing = subscriptionRepository.findByOrganizationId(organizationId);
@@ -135,7 +135,7 @@ public class BillingService {
         }
 
         BillingPlan newPlan = planRepository.findBySlug(newPlanSlug)
-                .orElseThrow(() -> new ResourceNotFoundException("Plan", newPlanSlug));
+                .orElseThrow(() -> new ResourceNotFoundException("Plan", "slug", newPlanSlug));
 
         BillingPlan currentPlan = planRepository.findById(subscription.getPlanId())
                 .orElseThrow(() -> new ResourceNotFoundException("Plan", subscription.getPlanId()));
@@ -149,7 +149,6 @@ public class BillingService {
         BigDecimal prorationAmount = calculateProration(subscription, newPlan);
 
         subscription.setPlanId(newPlan.getId());
-        subscription.setUpdatedAt(LocalDateTime.now());
         subscriptionRepository.save(subscription);
 
         // Generate proration invoice
@@ -297,7 +296,7 @@ public class BillingService {
 
     public void applyCoupon(Long organizationId, String couponCode) {
         BillingCoupon coupon = couponRepository.findByCode(couponCode.toUpperCase())
-                .orElseThrow(() -> new ResourceNotFoundException("Coupon", couponCode));
+                .orElseThrow(() -> new ResourceNotFoundException("Coupon", "code", couponCode));
 
         if (!coupon.isValid()) {
             throw new BadRequestException("Coupon is invalid or expired");

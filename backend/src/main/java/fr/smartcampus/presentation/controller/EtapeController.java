@@ -1,7 +1,6 @@
 package fr.smartcampus.presentation.controller;
 
 import fr.smartcampus.application.service.EtapeService;
-import fr.smartcampus.domain.entity.Accreditation;
 import fr.smartcampus.domain.entity.Etape;
 import fr.smartcampus.shared.dto.PaginatedResponse;
 import fr.smartcampus.shared.dto.request.EtapeRequest;
@@ -57,46 +56,24 @@ public class EtapeController extends BaseApiController {
         return ResponseEntity.ok(toResponse(etape));
     }
 
-    @GetMapping("/by-accreditation/{accreditationId}")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "List etapes by accreditation")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Etapes retrieved successfully"),
-            @ApiResponse(responseCode = "404", description = "Accreditation not found")
-    })
-    public ResponseEntity<PaginatedResponse<EtapeResponse>> getByAccreditation(
-            @PathVariable Long accreditationId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size,
-            @RequestParam(defaultValue = "id") String sortBy,
-            @RequestParam(defaultValue = "asc") String sortDir) {
-        Pageable pageable = createPageable(page, size, sortBy, sortDir);
-        PaginatedResponse<Etape> result = etapeService.getByAccreditation(accreditationId, pageable);
-        PaginatedResponse<EtapeResponse> response = new PaginatedResponse<>(
-                result.getContent().stream().map(this::toResponse).toList(),
-                result.getPage(), result.getSize(), result.getTotalElements(), result.getTotalPages());
-        return ResponseEntity.ok(response);
-    }
-
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT', 'COORDINATOR')")
     @Operation(summary = "Create a new etape")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Etape created successfully"),
             @ApiResponse(responseCode = "400", description = "Invalid input")
     })
     public ResponseEntity<EtapeResponse> create(@Valid @RequestBody EtapeRequest request) {
-        Accreditation accreditation = new Accreditation();
-        accreditation.setId(request.getAccreditationId());
         Etape etape = Etape.builder()
-                .intitule(request.getIntitule()).abreviation(request.getAbreviation())
-                .accreditation(accreditation).build();
+                .intitule(request.getIntitule())
+                .abreviation(request.getAbreviation())
+                .build();
         Etape created = etapeService.create(etape);
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT', 'COORDINATOR')")
     @Operation(summary = "Update an etape")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Etape updated successfully"),
@@ -104,11 +81,10 @@ public class EtapeController extends BaseApiController {
     })
     public ResponseEntity<EtapeResponse> update(@PathVariable Long id,
                                                  @Valid @RequestBody EtapeRequest request) {
-        Accreditation accreditation = new Accreditation();
-        accreditation.setId(request.getAccreditationId());
         Etape updated = Etape.builder()
-                .intitule(request.getIntitule()).abreviation(request.getAbreviation())
-                .accreditation(accreditation).build();
+                .intitule(request.getIntitule())
+                .abreviation(request.getAbreviation())
+                .build();
         Etape result = etapeService.update(id, updated);
         return ResponseEntity.ok(toResponse(result));
     }
@@ -127,10 +103,14 @@ public class EtapeController extends BaseApiController {
 
     private EtapeResponse toResponse(Etape e) {
         return EtapeResponse.builder()
-                .id(e.getId()).intitule(e.getIntitule()).abreviation(e.getAbreviation())
+                .id(e.getId())
+                .intitule(e.getIntitule())
+                .abreviation(e.getAbreviation())
                 .accreditationId(e.getAccreditation() != null ? e.getAccreditation().getId() : null)
-                .createdAt(e.getCreatedAt()).updatedAt(e.getUpdatedAt())
+                .createdAt(e.getCreatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(e.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(e.getUpdatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(e.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 }
-

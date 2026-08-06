@@ -20,11 +20,9 @@ import {
   Accordion,
   AccordionSummary,
   AccordionDetails,
-  Alert,
 } from '@mui/material';
 import {
   ExpandMore as ExpandMoreIcon,
-  HelpOutline as HelpIcon,
   Email as EmailIcon,
   Chat as ChatIcon,
   Description as DocIcon,

@@ -1,7 +1,6 @@
 package fr.smartcampus.presentation.controller;
 
 import fr.smartcampus.application.service.FiliereService;
-import fr.smartcampus.domain.entity.Departement;
 import fr.smartcampus.domain.entity.Filiere;
 import fr.smartcampus.shared.dto.PaginatedResponse;
 import fr.smartcampus.shared.dto.request.FiliereRequest;
@@ -21,7 +20,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/v1/filieres")
 @RequiredArgsConstructor
-@Tag(name = "Filieres", description = "Filiere management")
+@Tag(name = "Filieres", description = "Program management")
 public class FiliereController extends BaseApiController {
 
     private final FiliereService filiereService;
@@ -57,27 +56,6 @@ public class FiliereController extends BaseApiController {
         return ResponseEntity.ok(toResponse(filiere));
     }
 
-    @GetMapping("/by-departement/{departementId}")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "List filieres by departement")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Filieres retrieved successfully"),
-            @ApiResponse(responseCode = "404", description = "Departement not found")
-    })
-    public ResponseEntity<PaginatedResponse<FiliereResponse>> getByDepartement(
-            @PathVariable Long departementId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size,
-            @RequestParam(defaultValue = "id") String sortBy,
-            @RequestParam(defaultValue = "asc") String sortDir) {
-        Pageable pageable = createPageable(page, size, sortBy, sortDir);
-        PaginatedResponse<Filiere> result = filiereService.getByDepartement(departementId, pageable);
-        PaginatedResponse<FiliereResponse> response = new PaginatedResponse<>(
-                result.getContent().stream().map(this::toResponse).toList(),
-                result.getPage(), result.getSize(), result.getTotalElements(), result.getTotalPages());
-        return ResponseEntity.ok(response);
-    }
-
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_OF_DEPARTMENT')")
     @Operation(summary = "Create a new filiere")
@@ -86,9 +64,9 @@ public class FiliereController extends BaseApiController {
             @ApiResponse(responseCode = "400", description = "Invalid input")
     })
     public ResponseEntity<FiliereResponse> create(@Valid @RequestBody FiliereRequest request) {
-        Departement departement = new Departement();
-        departement.setId(request.getDepartementId());
-        Filiere filiere = Filiere.builder().titre(request.getTitre()).departement(departement).build();
+        Filiere filiere = Filiere.builder()
+                .titre(request.getTitre())
+                .build();
         Filiere created = filiereService.create(filiere);
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
     }
@@ -100,11 +78,12 @@ public class FiliereController extends BaseApiController {
             @ApiResponse(responseCode = "200", description = "Filiere updated successfully"),
             @ApiResponse(responseCode = "404", description = "Filiere not found")
     })
-    public ResponseEntity<FiliereResponse> update(@PathVariable Long id,
-                                                   @Valid @RequestBody FiliereRequest request) {
-        Departement departement = new Departement();
-        departement.setId(request.getDepartementId());
-        Filiere updated = Filiere.builder().titre(request.getTitre()).departement(departement).build();
+    public ResponseEntity<FiliereResponse> update(
+            @PathVariable Long id,
+            @RequestBody java.util.Map<String, Object> request) {
+        Filiere updated = Filiere.builder()
+                .titre((String) request.get("titre"))
+                .build();
         Filiere result = filiereService.update(id, updated);
         return ResponseEntity.ok(toResponse(result));
     }
@@ -123,11 +102,14 @@ public class FiliereController extends BaseApiController {
 
     private FiliereResponse toResponse(Filiere f) {
         return FiliereResponse.builder()
-                .id(f.getId()).titre(f.getTitre())
+                .id(f.getId())
+                .titre(f.getTitre())
                 .departementId(f.getDepartement() != null ? f.getDepartement().getId() : null)
                 .departementNom(f.getDepartement() != null ? f.getDepartement().getNom() : null)
-                .createdAt(f.getCreatedAt()).updatedAt(f.getUpdatedAt())
+                .createdAt(f.getCreatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(f.getCreatedAt(), java.time.ZoneId.systemDefault()) : null)
+                .updatedAt(f.getUpdatedAt() != null ? 
+                    java.time.LocalDateTime.ofInstant(f.getUpdatedAt(), java.time.ZoneId.systemDefault()) : null)
                 .build();
     }
 }
-

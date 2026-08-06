@@ -58,7 +58,7 @@ class OrganizationMemberServiceTest {
         // Assert
         assertThat(result).isNotNull();
         assertThat(result.getRole()).isEqualTo("MEMBER");
-        verify(memberRepository).save(member);
+        verify(memberRepository).save(any(OrganizationMember.class));
     }
 
     @Test

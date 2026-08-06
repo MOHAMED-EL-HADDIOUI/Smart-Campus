@@ -13,6 +13,8 @@ export default function LoadingSpinner({
 }: LoadingSpinnerProps) {
   const content = (
     <Box
+      role="status"
+      aria-label={message || 'Chargement...'}
       sx={{
         display: 'flex',
         flexDirection: 'column',

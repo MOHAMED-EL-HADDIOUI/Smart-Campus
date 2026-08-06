@@ -32,7 +32,7 @@ public class ExamMarkService {
         Exam exam = examRepository.findById(examMark.getExamId())
                 .orElseThrow(() -> new ResourceNotFoundException("Exam", examMark.getExamId()));
         examMark.setIsPassed(examMark.getMarksObtained() >= exam.getPassMarks());
-        examMark.setGradedAt(LocalDateTime.now());
+        examMark.setGradedAt(java.time.Instant.now());
         return examMarkRepository.save(examMark);
     }
 
@@ -94,7 +94,7 @@ public class ExamMarkService {
         examMark.setGradeLetter(updated.getGradeLetter());
         examMark.setIsPassed(updated.getMarksObtained() >= exam.getPassMarks());
         examMark.setGradedBy(updated.getGradedBy());
-        examMark.setGradedAt(LocalDateTime.now());
+        examMark.setGradedAt(java.time.Instant.now());
         return examMarkRepository.save(examMark);
     }
 

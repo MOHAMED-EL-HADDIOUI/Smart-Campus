@@ -7,6 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 
 @Data
@@ -19,7 +20,7 @@ public class AttendanceRecordResponse {
     private Long attendanceSessionId;
     private Long studentId;
     private AttendanceStatus status;
-    private LocalDateTime checkInTime;
+    private Instant checkInTime;
     private AttendanceMethod method;
     private boolean isLate;
     private Integer lateMinutes;

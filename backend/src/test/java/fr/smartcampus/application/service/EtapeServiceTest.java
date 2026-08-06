@@ -129,7 +129,8 @@ class EtapeServiceTest {
 
         etapeService.delete(1L);
 
-        verify(etapeRepository).delete(etape);
+        assertThat(etape.isDeleted()).isTrue();
+        verify(etapeRepository).save(etape);
     }
 }
 

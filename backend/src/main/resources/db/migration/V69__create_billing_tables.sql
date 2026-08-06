@@ -64,9 +64,9 @@ CREATE TABLE IF NOT EXISTS billing_subscriptions (
     version BIGINT DEFAULT 0
 );
 
-CREATE INDEX idx_subscriptions_org ON billing_subscriptions(organization_id);
-CREATE INDEX idx_subscriptions_status ON billing_subscriptions(status);
-CREATE INDEX idx_subscriptions_stripe ON billing_subscriptions(stripe_subscription_id);
+CREATE INDEX idx_bill_subscriptions_org ON billing_subscriptions(organization_id);
+CREATE INDEX idx_bill_subscriptions_status ON billing_subscriptions(status);
+CREATE INDEX idx_bill_subscriptions_stripe ON billing_subscriptions(stripe_subscription_id);
 CREATE INDEX idx_subscriptions_period_end ON billing_subscriptions(current_period_end);
 
 -- Invoices

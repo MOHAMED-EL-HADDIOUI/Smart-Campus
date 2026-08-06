@@ -28,7 +28,7 @@ public class UserService {
                 .firstName(user.getEnseignant() != null ? user.getEnseignant().getPrenom() : null)
                 .lastName(user.getEnseignant() != null ? user.getEnseignant().getNom() : null)
                 .role(user.getRole())
-                .enabled(user.isEnabled())
+                .enabled(Boolean.TRUE.equals(user.getEnabled()))
                 .build();
     }
 }
