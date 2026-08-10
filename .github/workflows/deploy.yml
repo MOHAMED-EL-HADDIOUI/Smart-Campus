@@ -34,25 +34,25 @@ jobs:
       (github.event_name == 'workflow_dispatch' && inputs.environment == 'staging')
     environment: staging
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@8ade135a41bc03ea155e62e844d188df1ea18608 # v4.1.0
       
       - name: Download Docker images
+        env:
+          VERSION: ${{ github.event.inputs.version || github.event.release.tag_name }}
         run: |
-          VERSION=${{ github.event.inputs.version || github.event.release.tag_name }}
-          VERSION=${VERSION#v}
-          docker pull ghcr.io/${{ github.repository }}/smartcampus-backend:$VERSION
-          docker pull ghcr.io/${{ github.repository }}/smartcampus-frontend:$VERSION
+          VERSION="${VERSION#v}"
+          docker pull ghcr.io/${{ github.repository }}/smartcampus-backend:"$VERSION"
+          docker pull ghcr.io/${{ github.repository }}/smartcampus-frontend:"$VERSION"
       
       - name: Deploy to staging
         run: |
-          VERSION=${{ github.event.inputs.version || github.event.release.tag_name }}
-          VERSION=${VERSION#v}
+          VERSION="${VERSION#v}"
           
           # Update Kubernetes manifests
           cd k8s
           kustomize edit set image \
-            smartcampus-backend=ghcr.io/${{ github.repository }}/smartcampus-backend:$VERSION \
-            smartcampus-frontend=ghcr.io/${{ github.repository }}/smartcampus-frontend:$VERSION
+            smartcampus-backend=ghcr.io/${{ github.repository }}/smartcampus-backend:"$VERSION" \
+            smartcampus-frontend=ghcr.io/${{ github.repository }}/smartcampus-frontend:"$VERSION"
           
           # Apply to staging cluster
           kubectl apply -k overlays/staging/
@@ -60,6 +60,7 @@ jobs:
           kubectl rollout status deployment/smartcampus-frontend -n smartcampus-staging --timeout=300s
         env:
           KUBECONFIG: ${{ secrets.STAGING_KUBECONFIG }}
+          VERSION: ${{ github.event.inputs.version || github.event.release.tag_name }}
 
   deploy-production:
     name: Deploy to Production
@@ -67,23 +68,22 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.environment == 'production'
     environment: production
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@8ade135a41bc03ea155e62e844d188df1ea18608 # v4.1.0
       
       - name: Download Docker images
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
-          VERSION=${{ inputs.version }}
-          docker pull ghcr.io/${{ github.repository }}/smartcampus-backend:$VERSION
-          docker pull ghcr.io/${{ github.repository }}/smartcampus-frontend:$VERSION
+          docker pull ghcr.io/${{ github.repository }}/smartcampus-backend:"$VERSION"
+          docker pull ghcr.io/${{ github.repository }}/smartcampus-frontend:"$VERSION"
       
       - name: Deploy to production
         run: |
-          VERSION=${{ inputs.version }}
-          
           # Update Kubernetes manifests
           cd k8s
           kustomize edit set image \
-            smartcampus-backend=ghcr.io/${{ github.repository }}/smartcampus-backend:$VERSION \
-            smartcampus-frontend=ghcr.io/${{ github.repository }}/smartcampus-frontend:$VERSION
+            smartcampus-backend=ghcr.io/${{ github.repository }}/smartcampus-backend:"$VERSION" \
+            smartcampus-frontend=ghcr.io/${{ github.repository }}/smartcampus-frontend:"$VERSION"
           
           # Apply to production cluster
           kubectl apply -k overlays/production/
@@ -91,6 +91,7 @@ jobs:
           kubectl rollout status deployment/smartcampus-frontend -n smartcampus --timeout=600s
         env:
           KUBECONFIG: ${{ secrets.PRODUCTION_KUBECONFIG }}
+          VERSION: ${{ inputs.version }}
 
   verify-deployment:
     name: Verify Deployment
@@ -99,19 +100,23 @@ jobs:
     if: always()
     steps:
       - name: Health check
+        env:
+          ENVIRONMENT: ${{ github.event.inputs.environment }}
+          PRODUCTION_URL: ${{ secrets.PRODUCTION_URL }}
+          STAGING_URL: ${{ secrets.STAGING_URL }}
         run: |
           # Wait for deployment to stabilize
           sleep 30
           
           # Run health checks
-          if [ "${{ github.event.inputs.environment }}" = "production" ]; then
-            ENDPOINT=${{ secrets.PRODUCTION_URL }}
+          if [ "$ENVIRONMENT" = "production" ]; then
+            ENDPOINT="$PRODUCTION_URL"
           else
-            ENDPOINT=${{ secrets.STAGING_URL }}
+            ENDPOINT="$STAGING_URL"
           fi
           
           # Check health endpoint
-          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" $ENDPOINT/api/v1/health)
+          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$ENDPOINT/api/v1/health")
           if [ "$HTTP_STATUS" -ne 200 ]; then
             echo "Health check failed with status: $HTTP_STATUS"
             exit 1
@@ -126,13 +131,14 @@ jobs:
     needs: [deploy-staging, deploy-production]
     steps:
       - name: Rollback deployment
+        env:
+          ENVIRONMENT: ${{ github.event.inputs.environment }}
+          KUBECONFIG: ${{ github.event.inputs.environment == 'production' && secrets.PRODUCTION_KUBECONFIG || secrets.STAGING_KUBECONFIG }}
         run: |
-          if [ "${{ github.event.inputs.environment }}" = "production" ]; then
+          if [ "$ENVIRONMENT" = "production" ]; then
             kubectl rollout undo deployment/smartcampus-backend -n smartcampus
             kubectl rollout undo deployment/smartcampus-frontend -n smartcampus
           else
             kubectl rollout undo deployment/smartcampus-backend -n smartcampus-staging
             kubectl rollout undo deployment/smartcampus-frontend -n smartcampus-staging
           fi
-        env:
-          KUBECONFIG: ${{ github.event.inputs.environment == 'production' && secrets.PRODUCTION_KUBECONFIG || secrets.STAGING_KUBECONFIG }}
