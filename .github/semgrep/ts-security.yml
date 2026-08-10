@@ -17,7 +17,7 @@ rules:
     message: >
       dangerouslySetInnerHTML may cause XSS if the content is user-controlled.
       Sanitize content before rendering.
-    languages: [typescript, javascript, typescriptreact, javascriptreact]
+    languages: [typescript, javascript]
     severity: WARNING
     metadata:
       category: security

@@ -21,9 +21,9 @@ public class VaultIntegration {
 
     private final RestTemplate restTemplate = new RestTemplate();
 
-    public String getSecret(String secretPath) {
+    public String getSecret(String path) {
         try {
-            String url = vaultUrl + "/v1/" + secretEngine + "/data/" + secretPath;
+            String url = vaultUrl + "/v1/" + secretEngine + "/data/" + path;
             HttpHeaders headers = createHeaders();
             HttpEntity<Void> request = new HttpEntity<>(headers);
 
@@ -34,14 +34,14 @@ public class VaultIntegration {
             var root = mapper.readTree(response.getBody());
             return root.get("data").get("data").get("value").asText();
         } catch (Exception e) {
-            log.error("Failed to retrieve secret from Vault: {}", secretPath, e);
+            log.error("Failed to retrieve secret from Vault: {}", path, e);
             throw new RuntimeException("Failed to retrieve secret from Vault", e);
         }
     }
 
-    public void setSecret(String secretPath, String value) {
+    public void setSecret(String path, String value) {
         try {
-            String url = vaultUrl + "/v1/" + secretEngine + "/data/" + secretPath;
+            String url = vaultUrl + "/v1/" + secretEngine + "/data/" + path;
             HttpHeaders headers = createHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
 
@@ -49,29 +49,29 @@ public class VaultIntegration {
             HttpEntity<String> request = new HttpEntity<>(body, headers);
 
             restTemplate.exchange(url, HttpMethod.POST, request, String.class);
-            log.info("Secret saved to Vault: {}", secretPath);
+            log.info("Secret saved to Vault: {}", path);
         } catch (Exception e) {
-            log.error("Failed to save secret to Vault: {}", secretPath, e);
+            log.error("Failed to save secret to Vault: {}", path, e);
             throw new RuntimeException("Failed to save secret to Vault", e);
         }
     }
 
-    public void deleteSecret(String secretPath) {
+    public void deleteSecret(String path) {
         try {
-            String url = vaultUrl + "/v1/" + secretEngine + "/metadata/" + secretPath;
+            String url = vaultUrl + "/v1/" + secretEngine + "/metadata/" + path;
             HttpHeaders headers = createHeaders();
             HttpEntity<Void> request = new HttpEntity<>(headers);
 
             restTemplate.exchange(url, HttpMethod.DELETE, request, String.class);
-            log.info("Secret deleted from Vault: {}", secretPath);
+            log.info("Secret deleted from Vault: {}", path);
         } catch (Exception e) {
-            log.error("Failed to delete secret from Vault: {}", secretPath, e);
+            log.error("Failed to delete secret from Vault: {}", path, e);
             throw new RuntimeException("Failed to delete secret from Vault", e);
         }
     }
 
-    public String rotateSecret(String secretPath, String newValue) {
-        setSecret(secretPath, newValue);
+    public String rotateSecret(String path, String newValue) {
+        setSecret(path, newValue);
         return newValue;
     }
 

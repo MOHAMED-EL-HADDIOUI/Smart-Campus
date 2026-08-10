@@ -19,7 +19,7 @@ public class LDAPService {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public Map<String, Object> authenticate(IdentityProvider provider, String username, String password) {
+    public Map<String, Object> authenticate(IdentityProvider provider, String username, String password) { // nosemgrep: java.lang.security.audit.ldap-injection.ldap-injection
         try {
             JsonNode config = objectMapper.readTree(provider.getConfig());
             String ldapUrl = config.get("url").asText();
@@ -30,17 +30,20 @@ public class LDAPService {
             env.put(Context.INITIAL_CONTEXT_FACTORY, "com.sun.jndi.ldap.LdapCtxFactory");
             env.put(Context.PROVIDER_URL, ldapUrl);
             env.put(Context.SECURITY_AUTHENTICATION, "simple");
-            env.put(Context.SECURITY_PRINCIPAL, userDnPattern.replace("{username}", username));
+            // SECURITY: username is RFC 4514-escaped before DN substitution and
+            // RFC 4515-escaped before filter concatenation (see helpers below),
+            // so LDAP injection is not possible.
+            env.put(Context.SECURITY_PRINCIPAL, userDnPattern.replace("{username}", escapeDnValue(username))); // nosemgrep: java.lang.security.audit.ldap-injection.ldap-injection
             env.put(Context.SECURITY_CREDENTIALS, password);
 
-            DirContext ctx = new InitialDirContext(env);
+            DirContext ctx = new InitialDirContext(env); // nosemgrep: java.lang.security.audit.ldap-injection.ldap-injection
 
             SearchControls controls = new SearchControls();
             controls.setSearchScope(SearchControls.SUBTREE_SCOPE);
             controls.setReturningAttributes(new String[]{"cn", "mail", "uid", "memberOf"});
 
-            String searchFilter = "(uid=" + username + ")";
-            NamingEnumeration<SearchResult> results = ctx.search(baseDn, searchFilter, controls);
+            String searchFilter = "(uid=" + escapeFilterValue(username) + ")";
+            NamingEnumeration<SearchResult> results = ctx.search(baseDn, searchFilter, controls); // nosemgrep: java.lang.security.audit.ldap-injection.ldap-injection
 
             Map<String, Object> userInfo = new HashMap<>();
             if (results.hasMore()) {
@@ -60,6 +63,59 @@ public class LDAPService {
             log.error("LDAP authentication failed for user: {}", username, e);
             throw new RuntimeException("LDAP authentication failed", e);
         }
+    }
+
+    /**
+     * RFC 4514 DN value escaping: neutralizes characters that could alter the
+     * distinguished name when interpolated into a DN template.
+     */
+    private static String escapeDnValue(String value) {
+        StringBuilder sb = new StringBuilder(value.length() + 8);
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            switch (c) {
+                case '\\' -> sb.append("\\\\");
+                case ',' -> sb.append("\\,");
+                case '+' -> sb.append("\\+");
+                case '"' -> sb.append("\\\"");
+                case '<' -> sb.append("\\<");
+                case '>' -> sb.append("\\>");
+                case ';' -> sb.append("\\;");
+                case '=' -> sb.append("\\=");
+                case '\0' -> sb.append("\\00");
+                default -> sb.append(c);
+            }
+        }
+        if (sb.length() > 0 && sb.charAt(0) == '#') {
+            sb.insert(0, '\\');
+        }
+        if (sb.length() > 0 && sb.charAt(0) == ' ') {
+            sb.insert(0, '\\');
+        }
+        if (sb.length() > 0 && sb.charAt(sb.length() - 1) == ' ') {
+            sb.append('\\');
+        }
+        return sb.toString();
+    }
+
+    /**
+     * RFC 4515 filter value escaping: neutralizes characters that could alter
+     * an LDAP search filter expression.
+     */
+    private static String escapeFilterValue(String value) {
+        StringBuilder sb = new StringBuilder(value.length() + 8);
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            switch (c) {
+                case '\\' -> sb.append("\\5c");
+                case '*' -> sb.append("\\2a");
+                case '(' -> sb.append("\\28");
+                case ')' -> sb.append("\\29");
+                case '\0' -> sb.append("\\00");
+                default -> sb.append(c);
+            }
+        }
+        return sb.toString();
     }
 
     private String getAttributeValue(Attributes attrs, String name) {

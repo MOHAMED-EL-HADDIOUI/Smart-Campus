@@ -69,6 +69,8 @@ spec:
           periodSeconds: 10
           timeoutSeconds: 5
           failureThreshold: 3
+        securityContext:
+          allowPrivilegeEscalation: false
         volumeMounts:
         - name: postgres-data
           mountPath: /var/lib/postgresql/data

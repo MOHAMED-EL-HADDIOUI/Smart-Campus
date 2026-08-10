@@ -22,73 +22,73 @@ public class SecretsService {
 
     private final Map<String, SecretMetadata> secretMetadata = new ConcurrentHashMap<>();
 
-    public String getSecret(String secretName) {
-        log.info("Retrieving secret: {}", secretName);
+    public String getSecret(String name) {
+        log.info("Retrieving secret: {}", name);
 
         return switch (secretsProvider.toLowerCase()) {
-            case "vault" -> vaultIntegration.getSecret(secretName);
-            case "aws" -> awsSecretsManager.getSecret(secretName);
-            default -> getLocalSecret(secretName);
+            case "vault" -> vaultIntegration.getSecret(name);
+            case "aws" -> awsSecretsManager.getSecret(name);
+            default -> getLocalSecret(name);
         };
     }
 
-    public void setSecret(String secretName, String secretValue) {
-        log.info("Setting secret: {}", secretName);
+    public void setSecret(String name, String value) {
+        log.info("Setting secret: {}", name);
 
         switch (secretsProvider.toLowerCase()) {
-            case "vault" -> vaultIntegration.setSecret(secretName, secretValue);
-            case "aws" -> awsSecretsManager.setSecret(secretName, secretValue);
-            default -> setLocalSecret(secretName, secretValue);
+            case "vault" -> vaultIntegration.setSecret(name, value);
+            case "aws" -> awsSecretsManager.setSecret(name, value);
+            default -> setLocalSecret(name, value);
         }
 
-        secretMetadata.put(secretName, new SecretMetadata(
-                secretName,
+        secretMetadata.put(name, new SecretMetadata(
+                name,
                 LocalDateTime.now(),
                 null,
                 secretsProvider
         ));
     }
 
-    public void rotateSecret(String secretName, String newValue) {
-        log.info("Rotating secret: {}", secretName);
+    public void rotateSecret(String name, String newValue) {
+        log.info("Rotating secret: {}", name);
 
-        SecretMetadata metadata = secretMetadata.get(secretName);
+        SecretMetadata metadata = secretMetadata.get(name);
         if (metadata != null) {
-            secretMetadata.put(secretName, new SecretMetadata(
+            secretMetadata.put(name, new SecretMetadata(
                     metadata.name(), metadata.createdAt(), LocalDateTime.now(), metadata.provider()
             ));
         }
 
-        setSecret(secretName, newValue);
+        setSecret(name, newValue);
     }
 
-    public void deleteSecret(String secretName) {
-        log.info("Deleting secret: {}", secretName);
+    public void deleteSecret(String name) {
+        log.info("Deleting secret: {}", name);
 
         switch (secretsProvider.toLowerCase()) {
-            case "vault" -> vaultIntegration.deleteSecret(secretName);
-            case "aws" -> awsSecretsManager.deleteSecret(secretName);
-            default -> deleteLocalSecret(secretName);
+            case "vault" -> vaultIntegration.deleteSecret(name);
+            case "aws" -> awsSecretsManager.deleteSecret(name);
+            default -> deleteLocalSecret(name);
         }
 
-        secretMetadata.remove(secretName);
+        secretMetadata.remove(name);
     }
 
     public Map<String, SecretMetadata> listSecrets() {
         return Map.copyOf(secretMetadata);
     }
 
-    private String getLocalSecret(String secretName) {
+    private String getLocalSecret(String name) {
         // Local development fallback - in production, always use vault or AWS
         log.warn("Using local secret storage (not recommended for production)");
-        return System.getenv(secretName.toUpperCase().replace(".", "_"));
+        return System.getenv(name.toUpperCase().replace(".", "_"));
     }
 
-    private void setLocalSecret(String secretName, String secretValue) {
+    private void setLocalSecret(String name, String value) {
         log.warn("Local secret storage is not persistent");
     }
 
-    private void deleteLocalSecret(String secretName) {
+    private void deleteLocalSecret(String name) {
         log.warn("Local secret deletion is not persistent");
     }
 

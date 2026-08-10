@@ -125,7 +125,7 @@ class SyncService {
           await this.db.markSynced(item.table, item.id);
           synced++;
         } catch (error) {
-          console.error(`Failed to sync ${item.table}:${item.id}`, error);
+          console.error('Failed to sync item', { table: item.table, id: item.id, error });
           errors++;
         }
       }
@@ -193,7 +193,7 @@ class SyncService {
           await this.db.markSynced(item.table, item.id);
           synced++;
         } catch (error) {
-          console.error(`Failed to sync ${item.table}:${item.id}`, error);
+          console.error('Failed to sync item', { table: item.table, id: item.id, error });
           errors++;
         }
       }

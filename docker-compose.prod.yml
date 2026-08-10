@@ -27,6 +27,9 @@ services:
           cpus: '2.0'
     networks:
       - smartcampus-network
+    # SECURITY: Prevent privilege escalation via setuid/setgid binaries
+    security_opt:
+      - no-new-privileges:true
     # SECURITY: Read-only root filesystem
     read_only: true
     # SECURITY: Drop all capabilities, add only needed ones
@@ -141,11 +144,20 @@ services:
           cpus: '0.5'
     networks:
       - smartcampus-network
+    # SECURITY: Prevent privilege escalation via setuid/setgid binaries
+    security_opt:
+      - no-new-privileges:true
     # SECURITY: Drop capabilities
     cap_drop:
       - ALL
     cap_add:
       - NET_BIND_SERVICE
+    # SECURITY: Read-only root filesystem; runtime state on tmpfs
+    read_only: true
+    tmpfs:
+      - /var/run
+      - /var/cache/nginx
+      - /tmp
     logging:
       driver: "json-file"
       options:

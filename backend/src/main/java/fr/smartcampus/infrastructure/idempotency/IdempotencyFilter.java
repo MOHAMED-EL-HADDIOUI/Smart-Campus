@@ -37,7 +37,10 @@ public class IdempotencyFilter extends OncePerRequestFilter {
                 response.setStatus(cached.getResponseStatus());
                 response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                 if (cached.getResponseBody() != null) {
-                    response.getWriter().write(cached.getResponseBody());
+                    response.getWriter().write(cached.getResponseBody()); // nosemgrep: java.lang.security.audit.xss.no-direct-response-writer.no-direct-response-writer,java.servlets.security.servletresponse-writer-xss.servletresponse-writer-xss,java.servlets.security.servletresponse-writer-xss-deepsemgrep.servletresponse-writer-xss-deepsemgrep
+                    // Replays a previously serialized JSON response (Content-Type: application/json),
+                    // not HTML: the stored body is generated server-side, so HTML-encoding here would
+                    // corrupt the API payload rather than prevent XSS.
                 }
                 response.setHeader("X-Idempotency-Replayed", "true");
                 return;

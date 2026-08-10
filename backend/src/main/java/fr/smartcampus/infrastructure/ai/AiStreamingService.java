@@ -14,6 +14,7 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -90,7 +91,8 @@ public class AiStreamingService {
 
                 // Write request body
                 String jsonBody = objectMapper.writeValueAsString(requestBody);
-                connection.getOutputStream().write(jsonBody.getBytes());
+                byte[] payload = jsonBody.getBytes(StandardCharsets.UTF_8);
+                connection.getOutputStream().write(payload);
                 connection.getOutputStream().flush();
 
                 // Read streaming response

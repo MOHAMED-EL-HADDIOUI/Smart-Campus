@@ -12,9 +12,9 @@
 -- USERS (passwords are BCrypt hashes of 'admin123' — dev only)
 -- =============================================
 INSERT INTO users (username, password, email, first_name, last_name, role, enabled) VALUES
-('admin', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'admin@univ.ma', 'Mohammed', 'Alami', 'ADMIN', true),
-('head', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'head@univ.ma', 'Fatima', 'Benali', 'HEAD_OF_DEPARTMENT', true),
-('coord', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'coord@univ.ma', 'Youssef', 'El Fassi', 'COORDINATOR', true);
+('admin', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'admin@univ.ma', 'Mohammed', 'Alami', 'ADMIN', true), -- nosemgrep: generic.secrets.security.detected-bcrypt-hash.detected-bcrypt-hash
+('head', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'head@univ.ma', 'Fatima', 'Benali', 'HEAD_OF_DEPARTMENT', true), -- nosemgrep: generic.secrets.security.detected-bcrypt-hash.detected-bcrypt-hash
+('coord', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'coord@univ.ma', 'Youssef', 'El Fassi', 'COORDINATOR', true); -- nosemgrep: generic.secrets.security.detected-bcrypt-hash.detected-bcrypt-hash
 
 -- =============================================
 -- DEPARTEMENTS

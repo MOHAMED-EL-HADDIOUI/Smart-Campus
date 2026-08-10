@@ -17,12 +17,12 @@ module "vpc" {
 
   public_subnet_tags = {
     "kubernetes.io/cluster/${var.project_name}-${var.environment}" = "shared"
-    "kubernetes.io/role/elb"                                      = 1
+    "kubernetes.io/role/elb"                                       = 1
   }
 
   private_subnet_tags = {
     "kubernetes.io/cluster/${var.project_name}-${var.environment}" = "shared"
-    "kubernetes.io/role/internal-elb"                             = 1
+    "kubernetes.io/role/internal-elb"                              = 1
   }
 
   tags = {
@@ -103,12 +103,15 @@ module "eks" {
 resource "aws_db_instance" "postgres" {
   identifier = "${var.project_name}-postgres-${var.environment}"
 
-  engine               = "postgres"
-  engine_version       = "15.4"
-  instance_class       = var.db_instance_class
-  allocated_storage    = var.db_allocated_storage
-  storage_type         = "gp3"
-  storage_encrypted    = true
+  engine            = "postgres"
+  engine_version    = "15.4"
+  instance_class    = var.db_instance_class
+  allocated_storage = var.db_allocated_storage
+  storage_type      = "gp3"
+  storage_encrypted = true
+
+  # SECURITY: ship PostgreSQL error/audit logs to CloudWatch Logs
+  enabled_cloudwatch_logs_exports = ["postgres"]
 
   db_name  = var.db_name
   username = var.db_username
@@ -118,8 +121,8 @@ resource "aws_db_instance" "postgres" {
   db_subnet_group_name   = aws_db_subnet_group.postgres.name
 
   backup_retention_period = 7
-  backup_window          = "03:00-04:00"
-  maintenance_window     = "Mon:04:00-Mon:05:00"
+  backup_window           = "03:00-04:00"
+  maintenance_window      = "Mon:04:00-Mon:05:00"
 
   skip_final_snapshot       = var.environment == "dev" ? true : false
   final_snapshot_identifier = var.environment == "dev" ? null : "${var.project_name}-postgres-${var.environment}-final"
@@ -133,16 +136,16 @@ resource "aws_db_instance" "postgres" {
 
 # ElastiCache Redis
 resource "aws_elasticache_replication_group" "redis" {
-  replication_group_id     = "${var.project_name}-redis-${var.environment}"
-  description              = "Redis replication group for ${var.project_name}-${var.environment}"
-  engine                   = "redis"
-  engine_version           = "7.0"
-  node_type                = var.redis_node_type
-  num_cache_clusters       = 1
-  parameter_group_name     = "default.redis7"
-  port                     = 6379
-  security_group_ids       = [aws_security_group.redis.id]
-  subnet_group_name        = aws_elasticache_subnet_group.redis.name
+  replication_group_id = "${var.project_name}-redis-${var.environment}"
+  description          = "Redis replication group for ${var.project_name}-${var.environment}"
+  engine               = "redis"
+  engine_version       = "7.0"
+  node_type            = var.redis_node_type
+  num_cache_clusters   = 1
+  parameter_group_name = "default.redis7"
+  port                 = 6379
+  security_group_ids   = [aws_security_group.redis.id]
+  subnet_group_name    = aws_elasticache_subnet_group.redis.name
 
   # SECURITY: encrypt data at rest and in transit, require AUTH token.
   at_rest_encryption_enabled = true

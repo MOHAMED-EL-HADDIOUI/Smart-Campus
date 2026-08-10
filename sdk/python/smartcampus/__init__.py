@@ -821,7 +821,15 @@ class SmartCampusClient:
     def _raw_request(self, method: str, path: str, data: Any = None, return_bytes: bool = False) -> Any:
         """Make a raw HTTP request."""
         url = f'{self.base_url}{path}'
-        
+
+        # SECURITY: urllib accepts non-HTTP schemes (file://, gopher://...) which
+        # could read arbitrary local files. Enforce an http/https allowlist.
+        parsed_url = urllib.parse.urlparse(url)
+        if parsed_url.scheme not in ('http', 'https'):
+            raise SmartCampusError(
+                f'Unsupported URL scheme: {parsed_url.scheme!r}. Only http/https are allowed.'
+            )
+
         headers = {
             'Accept': 'application/json',
         }
@@ -837,7 +845,8 @@ class SmartCampusClient:
         request = Request(url, data=body, headers=headers, method=method)
         
         try:
-            response = urlopen(request, timeout=self.request_timeout)
+            response = urlopen(request, timeout=self.request_timeout)  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
+            # URL is allowlisted to http/https above; file:// and other schemes are rejected.
             
             if return_bytes:
                 return response.read()
