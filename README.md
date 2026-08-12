@@ -1,6 +1,14 @@
+<p align="center">
+  <img src="assets/logo.svg" alt="SmartCampus logo" width="480" />
+</p>
+
 # SmartCampus
 
 A comprehensive academic management platform for universities to manage departments, programs, modules, teachers, and pedagogical activities.
+
+[![GitHub - Smart-Campus](https://img.shields.io/badge/GitHub-Smart--Campus-181717?logo=github)](https://github.com/MOHAMED-EL-HADDIOUI/Smart-Campus)
+[![GitHub - AI-Powered Cloud Defense](https://img.shields.io/badge/GitHub-AI--Powered%20Cloud%20Defense%20of%20Critical%20NI-181717?logo=github)](https://github.com/MOHAMED-EL-HADDIOUI/AI-Powered-Cloud-Defense-of-Critical-National-Infrastructure-CNI-.git)
+[![LinkedIn - Mohamed El-Haddioui](https://img.shields.io/badge/LinkedIn-Mohamed%20El--Haddioui-0A66C2?logo=linkedin)](https://www.linkedin.com/in/mohamed-el-haddioui-ba8ba8170/)
 
 ![Java](https://img.shields.io/badge/Java-21-green?logo=openjdk)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.3-6DB33F?logo=springboot)
@@ -56,7 +64,7 @@ SmartCampus is a production-grade university academic management platform built 
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-org/smartcampus.git
+git clone https://github.com/MOHAMED-EL-HADDIOUI/Smart-Campus.git
 cd smartcampus
 
 # Start all services
@@ -115,6 +123,7 @@ npm run dev
 
 ```
 SmartCampus/
+├── assets/                      # Logos and brand assets
 ├── backend/                    # Spring Boot API
 │   └── src/main/java/fr/smartcampus/
 │       ├── domain/entity/      # JPA entities
@@ -174,3 +183,15 @@ See [SECURITY.md](SECURITY.md) for security policy and vulnerability reporting.
 ## License
 
 This project is licensed under the MIT License - see the LICENSE file for details.
+
+---
+
+## Author & Links
+
+Created and maintained by **Mohamed El-Haddioui**.
+
+| Resource | Link |
+|----------|------|
+| GitHub - SmartCampus | https://github.com/MOHAMED-EL-HADDIOUI/Smart-Campus |
+| GitHub - AI-Powered Cloud Defense of Critical National Infrastructure (CNI) | https://github.com/MOHAMED-EL-HADDIOUI/AI-Powered-Cloud-Defense-of-Critical-National-Infrastructure-CNI- |
+| LinkedIn | https://www.linkedin.com/in/mohamed-el-haddioui-ba8ba8170/ |
