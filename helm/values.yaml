@@ -170,7 +170,7 @@ monitoring:
     scrapeInterval: 15s
   grafana:
     enabled: true
-    adminPassword: "${GRAFANA_ADMIN_PASSWORD}"
+    adminUser: "admin"
 
 # Configuration
 config:
@@ -194,9 +194,11 @@ config:
 # Use: helm install smartcampus ./helm --set secrets.db.username=xxx --set secrets.db.password=xxx
 secrets:
   db:
-    username: "${DB_USERNAME}"
-    password: "${DB_PASSWORD}"
+    username: ""
+    password: ""
   jwt:
-    secret: "${JWT_SECRET}"
+    secret: ""
   redis:
-    password: "${REDIS_PASSWORD:-}"
+    password: ""
+  grafana:
+    adminPassword: ""
