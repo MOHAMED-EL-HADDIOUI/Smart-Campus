@@ -1,6 +1,9 @@
 # Local development profile with defaults
 # DB_PASSWORD must be set as environment variable or in .env file
 spring:
+  flyway:
+    placeholders:
+      seed_demo_users: ${SEED_DEMO_USERS:true}
   datasource:
     url: jdbc:postgresql://localhost:5433/smartcampus
     username: ${DB_USERNAME:postgres}
