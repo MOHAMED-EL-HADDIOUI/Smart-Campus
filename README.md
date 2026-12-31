@@ -83,13 +83,9 @@ docker compose ps
 | Swagger UI | http://localhost:8080/api/swagger-ui.html |
 | pgAdmin | http://localhost:5050 |
 
-**Default credentials:**
+**Development demo account:** the development profile seeds an initial `admin` account with the temporary password `admin123`. This account is for local development only. A forward-only migration disables the seeded demo accounts when the application runs outside the `development` or `local` profiles. Never reuse the demo password.
 
-| Service | Username | Password |
-|---------|----------|----------|
-| Application | admin | admin123 |
-| pgAdmin | admin@smartcampus.com | admin |
-| PostgreSQL | postgres | postgres |
+PostgreSQL and pgAdmin credentials are supplied through your local environment configuration; the project does not ship default database or pgAdmin passwords.
 
 ---
 
