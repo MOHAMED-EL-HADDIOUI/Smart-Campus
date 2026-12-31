@@ -55,6 +55,9 @@ spring:
     baseline-on-migrate: true
     baseline-version: 0
     out-of-order: false
+    # Demo users are disabled unless a development/local profile opts in.
+    placeholders:
+      seed_demo_users: ${SEED_DEMO_USERS:false}
 
 # JWT Configuration - NO DEFAULTS, ENVIRONMENT REQUIRED
 app:
