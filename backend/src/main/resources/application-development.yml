@@ -7,8 +7,6 @@ spring:
   flyway:
     placeholders:
       seed_demo_users: ${SEED_DEMO_USERS:true}
-
-spring:
   jpa:
     hibernate:
       ddl-auto: update
